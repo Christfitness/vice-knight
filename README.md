@@ -1,20 +1,29 @@
 # Vice Knight
 
-**A Batman-inspired gadget mod for GTA VI**
+**A Batman-inspired gadget mod for GTA VI, with the suit**
 
 **Made by [Christfitness](https://github.com/Christfitness)**
 
-Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, and light up the Bat-Signal at night. Story mode only.
+Private copy for my own PCs. Please don't share it.
 
-**Version 1.0.0**
+## Install on a PC
 
-## [⬇ Download Vice Knight 1.0.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.0.0.zip)
+You need two things on that PC first: the game (Xbox Series build **1.0.2.1**) and **LMB 0.9.1**. Start the game once with LMB, then close it.
 
-[Install](#install) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Permissions](#permissions)
+1. On this page, click the green **Code** button, then **Download ZIP**.
+2. Right-click the zip and choose **Extract All**.
+3. Double-click **INSTALL.bat** and answer **y**.
+4. When it says **ALL DONE**, start the game and load a **story** save as Jason.
 
-All versions are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
+That's all. The installer finds the game and LMB, puts in the mod, and builds the suit onto Jason. That last part takes a few minutes and needs about 7 GB of free space.
 
-Read [what you need](#what-you-need) first.
+If something is missing, it lists it and asks before it downloads: Python with Pillow, [VISE](https://github.com/letilav0/VISE/releases) and the [VicePeds Importer 1.0.6](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6). They come from their official pages, and VISE and the importer are checked before they're used. Zips that are already in your Downloads folder are used from there.
+
+**Update:** download the zip again and run INSTALL.bat again. Files it replaces are saved in `_vice-knight-backup` in the LMB folder.
+
+**Normal Jason again:** run **REMOVE-SUIT.bat**.
+
+**Only the mod, without the suit:** run `INSTALL.bat mod`.
 
 ## What it does
 
@@ -25,49 +34,6 @@ Read [what you need](#what-you-need) first.
 - **Bat-Signal:** one signal over downtown, only at night, visible across the map.
 - **Sounds:** grapple, glide wind and dive wind. Only one plays at a time.
 - **Walking cape sway:** silent, and it follows how he really moves.
-
-**About the cape:** the mod works with any outfit, but the wings only show on a suit rigged for them. The download doesn't include a suit.
-
-## What you need
-
-You need all of these. The mod does nothing without them.
-
-| Need | Version | Where |
-| --- | --- | --- |
-| Grand Theft Auto VI | Xbox Series build **1.0.2.1**, your own legal copy | not included, please don't ask |
-| A PC runner | Tested on **LMB (LARP More Better) 0.9.1** | https://github.com/larp-more-better/larp-more-better |
-| **VISE** mod loader | **0.9.10 or newer**, with `vise-luau.asi` and `vise-vfs.asi` | https://github.com/letilav0/VISE/releases |
-| An Xbox controller or a keyboard | | |
-
-**You don't need** Kerosene, ViceHook, a trainer or a mod menu.
-
-### Read this if your antivirus reacts
-
-This mod contains no programs, only scripts, sounds and models. But VISE has one file, `vise-luau.asi`, that runs all scripts, and Windows Defender has been removing the one from **VISE 1.1.0** (see [VISE issue 545](https://github.com/letilav0/VISE/issues/545)). If that happens, nothing in this mod works.
-
-What I use: VISE 1.1.0, with only `vise-luau.asi` taken from the official [VISE 0.9.10](https://github.com/letilav0/VISE/releases/tag/v0.9.10) download. Using VISE 0.9.10 completely should work too. Please don't turn your antivirus off for a mod.
-
-## Install
-
-1. Close the game.
-2. Find the folder that has `vise_core.dll` in it. On LMB 0.9.1 that is `%LOCALAPPDATA%\larp-more-better` (paste it into the Explorer address bar).
-3. Download [Vice-Knight-1.0.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.0.0.zip), open it and drag the `scripts` and `mods` folders into that folder. Say yes to merging folders.
-4. Start the game and load a **story mode** save as Jason.
-5. Tap **D-pad left twice** while looking at a building.
-
-The result should look like this:
-
-```
-larp-more-better\
-  vise_core.dll
-  plugins\vise-luau.asi
-  plugins\vise-vfs.asi
-  scripts\batman_grapple_glide.luau
-  scripts\batman_signal.luau
-  scripts\lib\batman_moves.luau
-  scripts\batman_sounds\   (3 sounds)
-  mods\stream\batman_gadgets\addon\   (14 files)
-```
 
 ## Controls
 
@@ -92,44 +58,37 @@ There is no menu yet. Open `batman_grapple_glide.luau` or `batman_signal.luau` i
 
 Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If your wind file has another length, change `WIND_SECONDS` or `SECONDS` at the top of the script too.
 
+## If something doesn't work
+
+| You see | Do this |
+| --- | --- |
+| Windows says it doesn't know INSTALL.bat | It's my own file. Click **More info**, then **Run anyway** |
+| "LMB isn't in the usual place" | Drag the folder with `larp.exe` onto the window and press Enter |
+| The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
+| No Bat-Signal at night the first time | Its files are new to the game: close the game and start it once more |
+| The suit is there, but no grapple or glide | Look for `Vice Knight 1.0.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
+
+### If Windows removes a file
+
+Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. The installer uses the one from the official VISE 0.9.10 download, which is what my main PC runs. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
+
 ## Known limits
 
 - Story mode only. Don't take it online.
-- Tested on one PC, with LMB 0.9.1 and an Xbox controller. Other runners may work but are untested.
-- Made and tested with a Batman suit on Jason. Other outfits are less tested.
-- Other scripts that pose Jason or move him through the air can clash with this one.
 - The Bat-Signal only shows at night, about half an hour of game time after sunset.
+- Other scripts that pose Jason or move him through the air can clash with this one.
 
-## If something doesn't work
+## What's in here
 
-Open `vise.log` in the same folder as `vise_core.dll` and search for:
-
-| You see | It means |
+| | |
 | --- | --- |
-| `Vice Knight 1.0.0 loaded` | the mod is running |
-| nothing about `bat-grapple` | the scripts are in the wrong folder, or `vise-luau.asi` is missing |
-| `vise-luau.asi` with `error 225` | your antivirus removed that file, see above |
-| `moves: ...` or `moves NOT FOUND` | `scripts\lib\batman_moves.luau` is missing |
-| `batarang: the game doesn't know the model` | the `mods\stream\batman_gadgets` folder is missing |
-| `the game doesn't know this model yet` | the Bat-Signal files are new: close the game and start it once more |
-
-When you report a bug, please add your `vise.log`, your runner and its version.
-
-## Uninstall
-
-Close the game and delete these. Nothing in the game itself is changed.
-
-- `scripts\batman_grapple_glide.luau`
-- `scripts\batman_signal.luau`
-- `scripts\lib\batman_moves.luau`
-- `scripts\batman_sounds`
-- `mods\stream\batman_gadgets`
+| `INSTALL.bat`, `REMOVE-SUIT.bat`, `tools` | the installer |
+| `mod` | the scripts, sounds and gadget models |
+| `suit` | the converted suit, and three changed importer files for the winged cape |
 
 ## Credits
 
 **Vice Knight is made by Christfitness.**
-
-**Batman suit modeled by Christfitness.** Do not re-upload without permission. See [the suit's license](suit/fan%20recreation%20of%20batman%20suit-LICENSE.txt). The model is in the [`suit`](suit) folder and is not part of the mod download.
 
 Thanks to the projects it builds on:
 
@@ -141,10 +100,8 @@ Thanks to the projects it builds on:
 - **Grapple sound, batarang, Bat-Signal and the other animations** were made for this mod.
 - The way the rope pulls and swings was inspired by the "Grapple Swing" mod for Arkham Knight. All code here is new.
 
-## Permissions
-
-You may download it, play with it and change it for yourself. Please don't re-upload it, sell it or put it in a mod pack without asking me first. Link to this page instead. Videos and screenshots are welcome, also monetized ones. The full text is in [LICENSE.txt](LICENSE.txt).
+- **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `suit/importer-1.0.6` are under its [MIT license](suit/importer-1.0.6/LICENSE).
 
 ## Legal
 
-This is a free fan mod. It is not made, approved or supported by DC, Warner Bros., Rocksteady, Rockstar Games or Take-Two. Batman and GTA belong to their owners. It contains no part of the game's program, and the scripts, sounds and gadgets contain nothing taken from the Arkham games. The Batman suit in the `suit` folder is a fan recreation that Christfitness modeled from scratch, using the Batman: Arkham suit as reference.
+A free fan mod for my own use. It is not made, approved or supported by DC, Warner Bros., Rocksteady, Rockstar Games or Take-Two. Batman, the suit's design and GTA belong to their owners. The suit is for my own PCs only and is not covered by [LICENSE.txt](LICENSE.txt), which is about my scripts, sounds and gadgets.

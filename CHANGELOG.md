@@ -1,5 +1,10 @@
 # Changelog
 
+## Private copy
+
+- INSTALL.bat: installs the mod and the suit on any of my PCs, and fetches what is missing
+- The converted suit (v11) is in the `suit` folder
+
 ## 1.0.0
 First public release.
 
