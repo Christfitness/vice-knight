@@ -122,7 +122,11 @@ Close the game and delete these. Nothing in the game itself is changed.
 
 ## Credits
 
-**Vice Knight is made by Christfitness.** Thanks to the projects it builds on:
+**Vice Knight is made by Christfitness.**
+
+**Batman suit modeled by Christfitness.** Do not re-upload without permission. See [the suit's license](suit/fan%20recreation%20of%20batman%20suit-LICENSE.txt). The model is in the [`suit`](suit) folder and is not part of the mod download.
+
+Thanks to the projects it builds on:
 
 - **VISE** by letilav0: the mod loader and script engine this runs on.
 - **LMB (LARP More Better)**: the runner it was made on.
@@ -138,4 +142,4 @@ You may download it, play with it and change it for yourself. Please don't re-up
 
 ## Legal
 
-This is a free fan mod. It is not made, approved or supported by DC, Warner Bros., Rocksteady, Rockstar Games or Take-Two. Batman and GTA belong to their owners. It contains no part of the game's program, no Batman suit, and nothing taken from the Arkham games.
+This is a free fan mod. It is not made, approved or supported by DC, Warner Bros., Rocksteady, Rockstar Games or Take-Two. Batman and GTA belong to their owners. It contains no part of the game's program, and the scripts, sounds and gadgets contain nothing taken from the Arkham games. The Batman suit in the `suit` folder is a fan recreation that Christfitness modeled from scratch, using the Batman: Arkham suit as reference.
