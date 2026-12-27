@@ -34,10 +34,16 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 
 ## Pictures
 
+![Gliding past the Bat-Signal](pictures/glide.jpg)
+
+<p align="center"><i>Gliding past the Bat-Signal</i></p>
+
 | | |
 | --- | --- |
-| ![The suit](pictures/suit.png) | ![Grapple](pictures/grapple.png) |
-| ![Glide](pictures/glide.png) | ![The signal at night](pictures/signal.png) |
+| ![The suit](pictures/suit.jpg) | ![The Bat-Signal over downtown](pictures/signal.jpg) |
+| **The suit** | **The Bat-Signal over downtown** |
+| ![Grappling up a building](pictures/grapple.jpg) | ![The cape, high above Vice City](pictures/city.jpg) |
+| **Grappling up a building** | **The cape, high above Vice City** |
 
 ## What it does
 
