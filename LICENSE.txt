@@ -1,0 +1,24 @@
+Vice Knight - permissions
+Copyright (c) 2026 Christfitness
+
+You may:
+- download and use this mod for free
+- change it for your own use
+- make and publish videos, streams and screenshots with it, also monetized
+
+You may not, without written permission from the author:
+- re-upload or redistribute this mod or changed versions of it, in whole or in part
+- sell it, or put it behind a paywall
+- include it in a mod pack or another mod
+- claim it as your own work
+
+These parts are not covered by the rules above and keep their own terms:
+- The throw animation is based on data from mocap.cs.cmu.edu (created with funding from NSF EIA-0196217)
+- cape_wind.wav is based on "Flag in the wind 2" by Joseph Sardin, BigSoundBank.com (CC0)
+- dive_wind.wav contains a reworked sound by Dragon Studio, Pixabay (Pixabay Content License)
+
+THE MOD IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. YOU USE IT AT YOUR OWN RISK. THE AUTHOR
+IS NOT LIABLE FOR ANY DAMAGE, LOST SAVES OR OTHER PROBLEMS THAT COME FROM USING IT.
+
+This is a free fan mod. It is not affiliated with or approved by DC, Warner Bros., Rocksteady,
+Rockstar Games or Take-Two Interactive. All trademarks belong to their owners.
