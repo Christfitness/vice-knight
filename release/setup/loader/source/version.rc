@@ -1,0 +1,11 @@
+1 VERSIONINFO FILEVERSION 1,0,0,0 PRODUCTVERSION 1,1,1,0 FILEOS 0x40004 FILETYPE 2
+BEGIN
+ BLOCK "StringFileInfo" BEGIN BLOCK "040904B0" BEGIN
+  VALUE "CompanyName", "Christfitness"
+  VALUE "FileDescription", "Vice Knight file loader"
+  VALUE "FileVersion", "1.0"
+  VALUE "ProductName", "Vice Knight"
+  VALUE "LegalCopyright", "Christfitness. Contains MinHook, (C) Tsuda Kageyu, BSD 2-Clause"
+ END END
+ BLOCK "VarFileInfo" BEGIN VALUE "Translation", 0x409, 1200 END
+END

@@ -1,4 +1,4 @@
-VICE KNIGHT 1.1.0
+VICE KNIGHT 1.1.1
 A Batman-inspired gadget mod for GTA VI, with the suit
 Made by Christfitness
 
@@ -39,6 +39,9 @@ WHAT YOU NEED
 
 Not needed: Kerosene, ViceHook, a trainer or a mod menu.
 
+Versions that work together: LMB 0.9.1, VISE 1.1.0 with vise-luau.asi from 0.9.10, VicePeds
+Importer 1.0.6. Leonida Outfitters 2.3.3 and Kerosene 0.15.0 work beside it, but aren't needed.
+
 
 WHAT COMES WITH IT
 ==================
@@ -59,6 +62,7 @@ WHAT COMES WITH IT
   mod\scripts\batman_sounds  -  3 sounds: grapple, cape wind, dive wind
   mod\mods\stream\batman_gadgets  -  14 files: the batarang and Bat-Signal models
   setup  -  the installer, VISE's settings and the list of checksums
+  setup\loader  -  a small loader I made, so LMB can read the suit's file. Its source is beside it
 
 The release folder works on its own. It can be moved or copied anywhere, as long as it stays whole.
 
@@ -67,7 +71,7 @@ INSTALL
 =======
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download Vice-Knight-1.1.0.zip.
+2. Download Vice-Knight-1.1.1.zip.
 3. Right-click the zip and choose Extract All.
 4. Double-click INSTALL.bat. If it asks to download something, answer y.
 5. When it says ALL DONE, start the game with LMB and load a story save as Jason.
@@ -87,7 +91,7 @@ CHECKLIST FOR A NEW PC
 [ ] CHECK.bat says OK: every file is there and whole
 [ ] INSTALL.bat ends with ALL DONE
 [ ] CHECK.bat says OK on every line
-[ ] In the game: Jason wears the suit
+[ ] In the game: Jason wears the suit. If not, change his pants: some pairs hide it
 [ ] D-pad left twice at a building: the grapple pulls him there
 [ ] Hold X in the air: the cape opens and he glides, with wind sound
 [ ] D-pad right twice: he throws a batarang
@@ -195,7 +199,7 @@ IF SOMETHING DOESN'T WORK
       Suit
   No Bat-Signal at night the first time  -  Its files are new to the game: close the game and
       start it once more
-  The suit is there, but no grapple or glide  -  Look for Vice Knight 1.1.0 loaded in vise.log in
+  The suit is there, but no grapple or glide  -  Look for Vice Knight 1.1.1 loaded in vise.log in
       the LMB folder. If it isn't there, see below
 
 If Windows removes a file

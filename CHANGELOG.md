@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1
+
+- **Fixed:** the game closed while loading with the suit, on a PC without Leonida Outfitters. LMB read the suit's file only half. A small loader of my own takes care of that now
+- CHECK.bat also checks that loader
+- The guide lists the versions that work together, and says that some pants hide the suit
+
 ## 1.1.0
 Private release for my own PCs.
 

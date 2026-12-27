@@ -16,6 +16,7 @@ J, ENV = os.path.join, os.environ
 LOCAL, ROAMING, HOME = ENV.get("LOCALAPPDATA", ""), ENV.get("APPDATA", ""), os.path.expanduser("~")
 RUNNERS = ("larp.exe", "larp-znver5.exe", "vodka.exe")
 LIST = J(HERE, "setup", "checksums.txt")
+LOADER = "vice_knight_files.dll"
 CHANGED = J(HERE, "suit", "importer-1.0.6")             # three importer files the winged cape and the cowl need
 TOOL = J(LOCAL, "VicePeds", "vice-knight-importer-1.0.6")  # where this setup keeps the importer's building tools
 WORK = J(LOCAL, "VicePeds", "installer")                # the importer's own notes, shared with its app
@@ -319,9 +320,26 @@ def check():
                 worn = json.load(f)["installed"]["slots"]["jason"]["name"]
         except (OSError, ValueError, KeyError, TypeError):
             worn = ""
+        ok(not loaders(root), "Loader for the suit", "run INSTALL.bat")
         ok(worn == suit_info()[1] and os.path.isfile(J(root, "mods", "rpf", "packs.rpf")), "Suit on Jason", "run INSTALL.bat")
     if bad:
         raise Stop("Download the zip again and extract all of it into a new folder.")
+
+
+def put_loader(root):
+    """Our own loader. LMB reads the big game files in two ways, and the importer's loader sees only one of them."""
+    with open(J(HERE, "setup", "loader", LOADER), "rb") as f:
+        data = f.read()
+    put = Put(root)
+    put.file("mods/" + LOADER, data)
+    if put.new:
+        say("Loader: in.")
+
+
+def loaders(root):
+    """What is missing for the game to see the suit. Leonida Outfitters brings a loader that does the same as ours."""
+    own = any(os.path.isfile(J(root, "mods", n)) for n in (LOADER, "WardrobeStudioArchives.dll"))
+    return [n for n, there in ((LOADER, own), ("vicerpf_mods.dll", os.path.isfile(J(root, "mods", "vicerpf_mods.dll")))) if not there]
 
 
 def pillow_missing():
@@ -380,11 +398,13 @@ def main(args):
         say("Jason has his normal look again.")
         return
     if suit:
+        put_loader(root)
         say("Suit: building it now. This takes a few minutes. Leave this window open.")
         model, name, place = suit_info()
         importer(root, game, "install", model, "--name", name, "--slot", place)
-        if not os.path.isfile(J(root, "mods", "vicerpf_mods.dll")):
-            raise Stop("mods\\vicerpf_mods.dll is missing, so the suit won't show. Run INSTALL.bat again.")
+        gone = loaders(root)
+        if gone:
+            raise Stop(f"mods\\{gone[0]} is missing, so the suit can't show. If Windows Security removed it, see \"If Windows removes a file\" in the README.")
         say("Suit: in.")
     if mod and not os.path.isfile(J(vise, "plugins", "vise-luau.asi")):
         raise Stop("Windows Security removed plugins\\vise-luau.asi, so the mod can't run. See \"If Windows removes a file\" in the README.")

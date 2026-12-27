@@ -6,7 +6,7 @@
 Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-1.1.0-ec6e60" alt="Version 1.1.0">
+<img src="https://img.shields.io/badge/version-1.1.1-ec6e60" alt="Version 1.1.1">
 <img src="https://img.shields.io/badge/game-GTA%20VI%201.0.2.1-7a2a68" alt="GTA VI 1.0.2.1">
 <img src="https://img.shields.io/badge/runner-LMB%200.9.1-26164a" alt="LMB 0.9.1">
 <img src="https://img.shields.io/badge/mode-story%20only-444" alt="Story mode only">
@@ -15,7 +15,7 @@ Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
 
 Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, and light up the Bat-Signal at night. Story mode only.
 
-## [⬇ Download Vice Knight 1.1.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.0.zip)
+## [⬇ Download Vice Knight 1.1.1](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.1.zip)
 
 All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
@@ -69,6 +69,19 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 
 **Not needed:** Kerosene, ViceHook, a trainer or a mod menu.
 
+### Versions that work together
+
+This is the set on my main PC. If something acts up, compare with this first.
+
+| | Version |
+| --- | --- |
+| LMB | 0.9.1 |
+| VISE | 1.1.0, with `vise-luau.asi` from 0.9.10 |
+| VicePeds Importer | 1.0.6 |
+| Leonida Outfitters | 2.3.3. Not needed since 1.1.1, but it works together |
+| Kerosene | 0.15.0. Not needed, but it works together |
+| Suit | v11 |
+
 ## What comes with it
 
 | File, in `release` or in the unzipped download | What it does |
@@ -86,13 +99,14 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 | `mod\scripts\batman_sounds` | 3 sounds: grapple, cape wind, dive wind |
 | `mod\mods\stream\batman_gadgets` | 14 files: the batarang and Bat-Signal models |
 | `setup` | the installer, VISE's settings and the list of checksums |
+| `setup\loader` | a small loader I made, so LMB can read the suit's file. Its source is beside it |
 
 The `release` folder works on its own. It can be moved or copied anywhere, as long as it stays whole.
 
 ## Install
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download [Vice-Knight-1.1.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.0.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
+2. Download [Vice-Knight-1.1.1.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.1.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
 3. Right-click the zip and choose **Extract All**.
 4. Double-click **INSTALL.bat**. If it asks to download something, answer **y**.
 5. When it says **ALL DONE**, start the game with LMB and load a **story** save as Jason.
@@ -194,11 +208,12 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | Jason isn't in the suit after ALL DONE | Change his **pants**. The suit sits on them, and 73 of the game's 613 pants and shorts hide it, because other people in the city wear them too. One or two other pairs is enough of a test |
 | The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
 | No Bat-Signal at night the first time | Its files are new to the game: close the game and start it once more |
-| The suit is there, but no grapple or glide | Look for `Vice Knight 1.1.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
+| The game closes while it loads, after installing 1.1.0 | 1.1.0 only worked together with Leonida Outfitters. Install 1.1.1 over it |
+| The suit is there, but no grapple or glide | Look for `Vice Knight 1.1.1 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
 
 ### If Windows removes a file
 
-Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. The installer uses the one from the official VISE 0.9.10 download, which is the one I test with. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
+Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. My own `vice_knight_files.dll` isn't signed either, so if Windows ever removes that one, the suit won't show. The installer uses the one from the official VISE 0.9.10 download, which is the one I test with. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
 
 ## Questions
 
@@ -226,7 +241,7 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 ## Uninstall
 
 1. Run **REMOVE-SUIT.bat** for Jason's normal look.
-2. In the LMB folder, delete `scripts\batman_grapple_glide.luau`, `scripts\batman_signal.luau`, `scripts\lib\batman_moves.luau`, `scripts\batman_sounds` and `mods\stream\batman_gadgets`.
+2. In the LMB folder, delete `scripts\batman_grapple_glide.luau`, `scripts\batman_signal.luau`, `scripts\lib\batman_moves.luau`, `scripts\batman_sounds`, `mods\stream\batman_gadgets` and `mods\vice_knight_files.dll`.
 
 ## Planned
 
@@ -267,6 +282,7 @@ Ideas are welcome there too.
 
 Thanks to the projects it builds on:
 
+- **MinHook** by Tsuda Kageyu: used in my loader ([BSD license](release/setup/loader/source/MinHook-LICENSE.txt)).
 - **VISE** by letilav0: the mod loader and script engine this runs on.
 - **LMB (LARP More Better)**: the runner it was made on.
 - **Throw animation:** "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
