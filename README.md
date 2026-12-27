@@ -19,7 +19,6 @@ Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batara
 
 All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
-> **Private preview.** This page isn't public yet. The Batman suit in it is for private testing only and gets replaced by my own model before a public release.
 
 [Clips](#clips) · [Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
 
@@ -102,7 +101,7 @@ The installer finds the game and LMB, puts in VISE and the mod, and builds the s
 
 The game and LMB are never downloaded or changed. The mod goes into LMB's `scripts` and `mods` folders, VISE goes beside `larp.exe`, and the suit is a separate copy in `mods\rpf`. Files that get replaced are saved in `_vice-knight-backup` in the LMB folder.
 
-## Checklist for a new PC
+## Checklist for a new setup
 
 - [ ] The game starts with LMB, without the mod
 - [ ] CHECK.bat says **OK: every file is there and whole**
@@ -253,7 +252,7 @@ Ideas are welcome there too.
 | | |
 | --- | --- |
 | Play with it | Yes |
-| Change it for yourself | Yes |
+| Change it for yourself | YES |
 | Videos, streams and screenshots, also monetized | Yes |
 | Upload it again somewhere else, changed or not | No, link to this page |
 | Put it in a mod pack or in another mod | Ask me first |
