@@ -1,15 +1,16 @@
-"""Vice Knight setup: puts the mod and the suit on this PC. Started by INSTALL.bat.
+"""Vice Knight setup: puts the mod, the wardrobe and the suit on this PC. Started by INSTALL.bat.
 
 It finds the game and the runner by itself, downloads what is missing from the official pages (it asks once, and checks
 every file), and saves a copy of each file it replaces in _vice-knight-backup.
     INSTALL.bat            everything
     INSTALL.bat mod        only the mod
+    INSTALL.bat wardrobe   only the wardrobe (Leonida Outfitters, by its own installer)
     INSTALL.bat suit       only the suit
     INSTALL.bat undo       Jason's normal look again (REMOVE-SUIT.bat)
     INSTALL.bat check      only looks: is the download whole, and what is on this PC? (CHECK.bat)
 A folder dropped on INSTALL.bat is used as the runner's folder.
 """
-import hashlib, json, os, shutil, struct, subprocess, sys, tempfile, time, urllib.request, zipfile
+import hashlib, json, os, re, shutil, struct, subprocess, sys, tempfile, time, urllib.request, zipfile
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the release folder: every path starts from here
 J, ENV = os.path.join, os.environ
@@ -20,6 +21,8 @@ LOADER = "vice_knight_files.dll"
 CHANGED = J(HERE, "suit", "importer-1.0.6")             # three importer files the winged cape and the cowl need
 TOOL = J(LOCAL, "VicePeds", "vice-knight-importer-1.0.6")  # where this setup keeps the importer's building tools
 WORK = J(LOCAL, "VicePeds", "installer")                # the importer's own notes, shared with its app
+OURS = J(LOCAL, "Vice Knight")                          # the wardrobe's own installer stays here: its Uninstall.bat is needed to take it off
+LEONIDA, HOOK = "Leonida Outfitters 2.3.3", "ViceHook 0.33.0"
 GIT = "https://github.com/"
 FILES = {  # name: (address, size, sha256)
     "VISE 1.1.0": (GIT + "letilav0/VISE/releases/download/v1.1.0/VISE-Runner-Bundle-1.1.0-windows-x64.zip", 19094736,
@@ -27,8 +30,12 @@ FILES = {  # name: (address, size, sha256)
     "VISE 0.9.10": (GIT + "letilav0/VISE/releases/download/v0.9.10/VISE-Runner-Bundle-0.9.10-windows-x64.zip", 17798413,
                     "41347f3544e188437c1a8f82ca8f8cfaa033301bb4f0f22086ae75ad530d2468"),
     "VicePeds Importer 1.0.6": (GIT + "FrosttysBots/VicePeds/releases/download/v1.0.6/VicePeds-Importer-1.0.6.zip", 161381235,
-                                "56570fc1ad3b7bf28bb693999e83c624b5a2ab6b0bc7ec8c5dddebada77df734")}
-WHY = {"VISE 1.1.0": "runs the mod", "VISE 0.9.10": "one file of it, see the README", "VicePeds Importer 1.0.6": "puts the suit on Jason",
+                                "56570fc1ad3b7bf28bb693999e83c624b5a2ab6b0bc7ec8c5dddebada77df734"),
+    HOOK: (GIT + "0x000NULL/vicehook/releases/download/v0.33.0/ViceHook-0.33.0-windows-x64.zip", 17366308,
+           "fe1a0c6b2d06091e6fbbc8fbf82490d1c0173b8677d25c5ce14e82376d687aa3"),
+    LEONIDA: (GIT + "SirReborn/leonida-outfitters/releases/download/v2.3.3/leonida-outfitters-2.3.3.zip", 68477846,
+              "549951d3646dcfb0a84a92f73d7995dc58cfe124fcbcac2d7172ddbda24e6688")}
+WHY = {LEONIDA: "the wardrobe, by SirReborn", HOOK: "loads the wardrobe", "VISE 1.1.0": "runs the mod", "VISE 0.9.10": "one file of it, see the README", "VicePeds Importer 1.0.6": "puts the suit on Jason",
        "Pillow": "the importer needs it"}
 LUAU = "56441911c7a28698eeb5b6e52d3d7274ac346a69e27d8b42af2d6a8348f5bc17"  # vise-luau.asi of 0.9.10
 
@@ -164,6 +171,8 @@ def fetch(name, folder):
         say(f"{name}: already in Downloads.")
         return have
     to, got, last = J(folder, url.rsplit("/", 1)[1]), 0, -1
+    if os.path.isfile(to) and sha(to) == want:  # this run has it already
+        return to
     try:
         with urllib.request.urlopen(url, timeout=60) as r, open(to, "wb") as f:
             for block in iter(lambda: r.read(1 << 18), b""):
@@ -236,6 +245,29 @@ def put_vise(put, whole, luau, folder):
         say("VISE: in.")
 
 
+def draws(vise):
+    """How VISE is told to handle its drawing beside frame generation: the value in vise.ini, "" when it isn't there."""
+    try:
+        with open(J(vise, "vise.ini"), "rb") as f:
+            m = re.search(rb"(?im)^[ \t]*frame_gen_compat[ \t]*=[ \t]*\"?([a-z]*)", f.read())
+    except OSError:
+        return ""
+    return m[1].decode().lower() if m else ""
+
+
+def put_drawing(put):
+    """The grapple line is drawn by VISE. Beside frame generation VISE leaves its drawing off, unless another mod asks for it
+    or this setting says so."""
+    if draws(put.top) in ("off", "safe"):  # safe: somebody chose that by hand
+        return
+    with open(J(put.top, "vise.ini"), "rb") as f:
+        old = f.read()
+    new, n = re.subn(rb"(?im)^([ \t]*frame_gen_compat[ \t]*=)[^\r\n]*", rb"\1 off", old, count=1)
+    if not n:
+        new, n = re.subn(rb"(?im)^((?:\xef\xbb\xbf)?[ \t]*\[vise\][^\r\n]*)(\r?\n|\Z)", rb"\1\n# keeps VISE's drawing on, for the grapple line\nframe_gen_compat = off\n", old, count=1)
+    put.file("vise.ini", new if n else b"[vise]\nframe_gen_compat = off\n\n" + old)
+
+
 def put_mod(put):
     src, before = J(HERE, "mod"), put.new
     for folder, _, names in os.walk(src):
@@ -243,6 +275,162 @@ def put_mod(put):
             with open(J(folder, n), "rb") as f:
                 put.file(os.path.relpath(J(folder, n), src).replace(os.sep, "/"), f.read())
     say("Mod: in." if put.new > before else "Mod: already up to date.")
+
+
+# ---------- the wardrobe ----------
+def is_vises(path):
+    """True for VISE's stand-in for ViceHook.dll."""
+    try:
+        with open(path, "rb") as f:
+            return b"vise_compat_vicehook_init" in f.read()
+    except OSError:
+        return False
+
+
+def same(a, b):
+    return os.path.normcase(os.path.abspath(a.strip())) == os.path.normcase(os.path.abspath(b))
+
+
+def wardrobe_in(vise, root):
+    """True when Leonida Outfitters is installed here, and whole."""
+    mods = J(root, "mods")
+    try:
+        with open(J(mods, "WardrobeStudio-setup-state.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        pack = J(d["game"], "pack", "wardrobe000", "content.xml")
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return not d.get("unfinished") and os.path.isfile(pack) and os.path.isfile(J(mods, "WardrobeStudioArchives.dll")) and \
+        any(os.path.isfile(J(x, "WardrobeStudio.asi")) for x in (mods, J(vise, "plugins"))) and \
+        any(os.path.isfile(J(x, "ViceHook.dll")) for x in (mods, vise))
+
+
+def put_back(root):
+    """Two files are lent to the wardrobe's installer. This takes them away again, also after a run that was cut off."""
+    note = J(root, "_vice-knight-lent.json")
+    try:
+        with open(note, encoding="utf-8") as f:
+            lent = json.load(f)
+    except (OSError, ValueError):
+        return
+    for path, was in lent.items():
+        if was is not None:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(was)
+        elif os.path.isfile(path):
+            os.remove(path)
+    os.remove(note)
+
+
+def lend(vise, root, game, folder):
+    """The wardrobe's installer sees VISE by the ViceHook.dll beside larp.exe, and the game by game-dir.txt. LMB 0.9.1 needs neither,
+    and that ViceHook.dll would get in the way of the real one in the game. So both are there only while the installer runs."""
+    lent, dll, txt, now = {}, J(vise, "ViceHook.dll"), J(root, "game-dir.txt"), None
+    try:
+        with open(txt, encoding="utf-8-sig") as f:
+            now = f.read()
+    except (OSError, ValueError):
+        pass
+    if not os.path.isfile(dll):
+        with zipfile.ZipFile(fetch("VISE 1.1.0", folder)) as z:
+            data = z.read("VISE-Runner-Bundle-1.1.0-windows-x64/ViceHook.dll")
+        lent[dll] = None
+    if now is None or not same(now.strip().strip('"') or ".", game):
+        lent[txt] = now
+    with open(J(root, "_vice-knight-lent.json"), "w", encoding="utf-8") as f:
+        json.dump(lent, f)
+    if dll in lent:
+        with open(dll, "wb") as f:
+            f.write(data)
+    if txt in lent:
+        with open(txt, "w", encoding="utf-8") as f:
+            f.write(game)
+
+
+def answer(text, mods, game):
+    """The answer to a question of the wardrobe's installer, "" when it is one for the player."""
+    lines = [x for x in text.replace("\r", "").split("\n") if x.strip()]
+    q = lines[-1].strip()
+    if q.startswith(("Start?", "Build now?", "Go on with the install?", "Install for it anyway?")) or "Is the game closed?" in q:
+        return "y"
+    if q.startswith("Put these files in place?"):
+        return "" if "ANOTHER MOD" in text else "y"
+    if q.startswith("Is this right?"):
+        return "y" if len(lines) > 1 and same(lines[-2], game) else ""
+    if q.startswith("Type the number"):
+        number = ""
+        for x in lines[:-1]:
+            m = re.match(r"  (\d+)\. (.*)", x)
+            if m:
+                number = m[1]
+                if "Which version do you want?" in text and re.match(r"Wardrobe Studio( |$)", m[2]):
+                    return number
+            elif number and x.startswith("     ") and ("Which one do you play with?" in text or "Found:" in text) and same(x, mods):
+                return number
+    return ""
+
+
+def run_wardrobe(home, mods, game):
+    """Runs the installer of Leonida Outfitters, unchanged, and answers its questions. "" when it is done, else why it stopped."""
+    asks = re.compile(r"(\[y/n\]|Type the number:|or press Enter for \d+:|Path:|full path here:|press Enter\.) $")
+    code = "mbcs" if os.name == "nt" else "utf-8"
+    p = subprocess.Popen([J(home, "setup", "python", "python.exe"), "-I", "-B", J(home, "setup", "easy.py"), "install", "--plain"], cwd=home,
+                         env={**ENV, "LARP_MODS_DIR": mods}, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    everything, text, shown = "", "", 0
+    with open(J(OURS, "wardrobe-setup.log"), "w", encoding="utf-8") as log:
+        while True:
+            block = os.read(p.stdout.fileno(), 65536)
+            if not block:
+                break
+            block = block.decode(code, "replace")
+            log.write(block)
+            log.flush()
+            everything, text = everything + block, text + block
+            steps = re.findall(r"Step (\d+) of (\d+): ([^\r\n]+)[\r\n]", text)
+            for n, of, title in steps[shown:]:
+                say(f"      {n} of {of}: {title}")
+            shown = len(steps)
+            if asks.search(text):
+                a = answer(text, mods, game)
+                if not a:
+                    say()
+                    say("The wardrobe's installer asks:")
+                    say("\n ".join(text.replace("\r", "").strip("\n").split("\n")[-25:]))
+                    a = ask("Your answer:")
+                log.write(a + "\n")
+                text, shown = "", 0
+                try:
+                    p.stdin.write((a + os.linesep).encode(code, "replace"))
+                    p.stdin.flush()
+                except OSError:
+                    break
+    if p.wait() == 0:
+        return ""
+    m = re.search(r"STOPPED(?: by an error)?:? ?([^\r\n]*)", everything)
+    return (m[1].strip() if m else "") or "it closed by itself"
+
+
+def put_wardrobe(vise, root, game, folder):
+    """Leonida Outfitters, by its own installer. "" when it is in, else why it isn't. The suit and the gadgets work without it."""
+    mods, home = J(root, "mods"), J(OURS, "leonida-outfitters-2.3.3")
+    say("Wardrobe: building it now, from your own game files. This takes a few minutes.")
+    os.makedirs(mods, exist_ok=True)
+    if not any(os.path.isfile(J(x, "ViceHook.dll")) for x in (mods, vise)):
+        with zipfile.ZipFile(fetch(HOOK, folder)) as z:
+            Put(root).file("mods/ViceHook.dll", z.read("bin/ViceHook.dll"))
+    shutil.rmtree(home, ignore_errors=True)
+    with zipfile.ZipFile(fetch(LEONIDA, folder)) as z:
+        z.extractall(home)
+    try:
+        lend(vise, root, game, folder)
+        why = run_wardrobe(home, mods, game)
+    finally:
+        put_back(root)
+    if not why and not wardrobe_in(vise, root):
+        why = "a file of it is missing. If Windows Security removed it, see \"If Windows removes a file\" in the README"
+    if not why:
+        say("Wardrobe: in.")
+    return why
 
 
 # ---------- the suit ----------
@@ -313,6 +501,8 @@ def check():
         ok(find_game(root, quiet=True), "Game folder", "you bring this. INSTALL.bat asks where it is")
         ok(not whole, "VISE", "INSTALL.bat gets it")
         ok(not luau, "VISE's script file (vise-luau.asi)", "INSTALL.bat gets it")
+        ok(draws(vise) == "off", "VISE's drawing, for the grapple line", "run INSTALL.bat")
+        ok(wardrobe_in(vise, root), "Wardrobe (Leonida Outfitters)", "INSTALL.bat gets it")
         n = [J(d, f) for d, _, fs in os.walk(J(HERE, "mod")) for f in fs]
         ok(all(os.path.isfile(J(vise, os.path.relpath(f, J(HERE, "mod")))) for f in n), "Vice Knight mod", "run INSTALL.bat")
         try:
@@ -349,7 +539,7 @@ def pillow_missing():
 def main(args):
     say("Vice Knight setup, by Christfitness")
     say()
-    words = ("mod", "suit", "undo", "check")
+    words = ("mod", "wardrobe", "suit", "undo", "check")
     what = next((a.lower() for a in args if a.lower() in words), "")
     given = next((a for a in args if a.lower() not in words and os.path.isdir(a)), "")
     if what == "check":
@@ -367,12 +557,20 @@ def main(args):
         raise Stop("This download isn't whole, so nothing was changed:\n   " + "\n   ".join(bad) + "\n Download the zip again and extract all of it into a new folder.")
     vise, root = find_runner(given)
     say(f"Runner: {root}")
+    put_back(root)
     suit, mod = what in ("", "suit", "undo"), what in ("", "mod")
-    game = find_game(root) if suit else ""
-    if suit:
+    dress = what in ("", "wardrobe") and any(os.path.isfile(J(vise, n)) for n in RUNNERS[:2])  # tested with LMB only
+    game = find_game(root) if suit or dress else ""
+    if game:
         say(f"Game:   {game}")
-    whole, luau = vise_needs(vise) if mod else (False, False)
-    need = [n for n, x in (("VISE 1.1.0", whole), ("VISE 0.9.10", luau), ("VicePeds Importer 1.0.6", suit and not tool_ready()),
+    whole, luau = vise_needs(vise)
+    if what == "wardrobe" and whole:
+        raise Stop("VISE isn't here yet, and the wardrobe needs it. Run INSTALL.bat for everything.")
+    have = dress and wardrobe_in(vise, root)
+    dress = dress and not have
+    hook = {n: os.path.isfile(J(x, "ViceHook.dll")) for n, x in (("mods", J(root, "mods")), ("vise", vise))}
+    need = [n for n, x in (("VISE 1.1.0", mod and whole or dress and not hook["vise"]), ("VISE 0.9.10", mod and luau),
+                           (HOOK, dress and not any(hook.values())), (LEONIDA, dress), ("VicePeds Importer 1.0.6", suit and not tool_ready()),
                            ("Pillow", what in ("", "suit") and pillow_missing())) if x]
     if need:
         say()
@@ -386,9 +584,15 @@ def main(args):
         if mod:
             put = Put(vise)
             put_vise(put, whole, luau, folder)
+            put_drawing(put)
             put_mod(put)
             if put.kept:
-                say(f"     The {put.kept} files it replaced are saved in {put.backup}")
+                say(f"     What it replaced is saved in {put.backup}")
+        why = put_wardrobe(vise, root, game, folder) if dress else ""
+        if why:
+            say(f"Wardrobe: NOT in. {why[0].upper() + why[1:]}")
+        elif have:
+            say("Wardrobe: already there, left as it is.")
         if "Pillow" in need and subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "pillow"]).returncode:
             raise Stop("Pillow didn't install, so the suit is not in yet. Check the internet connection and run INSTALL.bat again.")
         if suit:
@@ -409,6 +613,9 @@ def main(args):
     if mod and not os.path.isfile(J(vise, "plugins", "vise-luau.asi")):
         raise Stop("Windows Security removed plugins\\vise-luau.asi, so the mod can't run. See \"If Windows removes a file\" in the README.")
     say()
+    if why:
+        raise Stop("everything is in except the wardrobe (Leonida Outfitters). You can play: the suit and the gadgets work without it.\n"
+                   f" To try the wardrobe again, run INSTALL.bat again. What its installer said is in {J(OURS, 'wardrobe-setup.log')}")
     say("ALL DONE. Start the game with LMB and load a story save as Jason.")
 
 

@@ -29,7 +29,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: Vice Knight 1.1.0, LMB 0.9.1, VISE 1.1.0
+      placeholder: Vice Knight 1.2.0, LMB 0.9.1, VISE 1.1.0
     validations:
       required: true
   - type: input

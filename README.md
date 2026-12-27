@@ -6,7 +6,7 @@
 Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-1.1.1-ec6e60" alt="Version 1.1.1">
+<img src="https://img.shields.io/badge/version-1.2.0-ec6e60" alt="Version 1.2.0">
 <img src="https://img.shields.io/badge/game-GTA%20VI%201.0.2.1-7a2a68" alt="GTA VI 1.0.2.1">
 <img src="https://img.shields.io/badge/runner-LMB%200.9.1-26164a" alt="LMB 0.9.1">
 <img src="https://img.shields.io/badge/mode-story%20only-444" alt="Story mode only">
@@ -15,7 +15,7 @@ Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
 
 Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, and light up the Bat-Signal at night. Story mode only.
 
-## [⬇ Download Vice Knight 1.1.1](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.1.zip)
+## [⬇ Download Vice Knight 1.2.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.2.0.zip)
 
 All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
@@ -53,6 +53,7 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 - **Bat-Signal:** one signal over downtown, only at night, visible across the map.
 - **Sounds:** grapple, glide wind and dive wind. Only one plays at a time.
 - **Batman suit:** on Jason, with a cape that opens into wings.
+- **Wardrobe:** Leonida Outfitters by SirReborn, with its own row in the pause menu. INSTALL.bat gets it from its official page.
 - **Walking cape sway:** silent, and it follows how he really moves.
 
 ## What you need
@@ -62,12 +63,14 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 | Grand Theft Auto VI | Xbox Series build **1.0.2.1** | **you** |
 | LMB (LARP More Better) | **0.9.1**, game started once with it | **you**, from [its page](https://github.com/larp-more-better/larp-more-better) |
 | Xbox controller or keyboard | | **you** |
-| Internet, about 7 GB of free space | only for the install | **you** |
+| Internet, about 10 GB of free space | only for the install | **you** |
 | VISE | 1.1.0, with `vise-luau.asi` from 0.9.10 | INSTALL.bat, from [its page](https://github.com/letilav0/VISE/releases) |
+| Leonida Outfitters, the wardrobe | 2.3.3 | INSTALL.bat, from [its page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3) |
+| ViceHook, loads the wardrobe | 0.33.0 | INSTALL.bat, from [its page](https://github.com/0x000NULL/vicehook/releases/tag/v0.33.0), if there is none yet |
 | VicePeds Importer | 1.0.6 | INSTALL.bat, from [its page](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6) |
 | Python with Pillow | 3.10 or newer | INSTALL.bat asks, if it's missing |
 
-**Not needed:** Kerosene, ViceHook, a trainer or a mod menu.
+**Not needed:** Kerosene, a trainer or a mod menu.
 
 ### Versions that work together
 
@@ -78,7 +81,8 @@ This is the set on my main PC. If something acts up, compare with this first.
 | LMB | 0.9.1 |
 | VISE | 1.1.0, with `vise-luau.asi` from 0.9.10 |
 | VicePeds Importer | 1.0.6 |
-| Leonida Outfitters | 2.3.3. Not needed since 1.1.1, but it works together |
+| Leonida Outfitters | 2.3.3 |
+| ViceHook | 0.33.0 |
 | Kerosene | 0.15.0. Not needed, but it works together |
 | Suit | v11 |
 
@@ -106,14 +110,14 @@ The `release` folder works on its own. It can be moved or copied anywhere, as lo
 ## Install
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download [Vice-Knight-1.1.1.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.1.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
+2. Download [Vice-Knight-1.2.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.2.0.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
 3. Right-click the zip and choose **Extract All**.
 4. Double-click **INSTALL.bat**. If it asks to download something, answer **y**.
 5. When it says **ALL DONE**, start the game with LMB and load a **story** save as Jason.
 
-The installer finds the game and LMB, puts in VISE and the mod, and builds the suit onto Jason. That last part takes a few minutes.
+The installer finds the game and LMB, puts in VISE and the mod, runs the wardrobe's own installer and answers its questions, and builds the suit onto Jason. The wardrobe and the suit take a few minutes each.
 
-The game and LMB are never downloaded or changed. The mod goes into LMB's `scripts` and `mods` folders, VISE goes beside `larp.exe`, and the suit is a separate copy in `mods\rpf`. Files that get replaced are saved in `_vice-knight-backup` in the LMB folder.
+The game and LMB are never downloaded, and their files stay as they are. The mod goes into LMB's `scripts` and `mods` folders, VISE goes beside `larp.exe`, and the suit is a separate copy in `mods\rpf`. The wardrobe adds a folder of its own to the game, `pack\wardrobe000`. Files that get replaced are saved in `_vice-knight-backup` in the LMB folder.
 
 ## Checklist for a new setup
 
@@ -122,10 +126,11 @@ The game and LMB are never downloaded or changed. The mod goes into LMB's `scrip
 - [ ] INSTALL.bat ends with **ALL DONE**
 - [ ] CHECK.bat says **OK** on every line
 - [ ] In the game: Jason wears the suit. If not, change his pants
-- [ ] D-pad left twice at a building: the grapple pulls him there
+- [ ] D-pad left twice at a building: the grapple pulls him there, on a line you can see
 - [ ] Hold X in the air: the cape opens and he glides, with wind sound
 - [ ] D-pad right twice: he throws a batarang
 - [ ] At night: one Bat-Signal over downtown
+- [ ] Pause menu: there is a Wardrobe Studio row
 
 ## Quick start
 
@@ -208,8 +213,10 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | Jason isn't in the suit after ALL DONE | Change his **pants**. The suit sits on them, and 73 of the game's 613 pants and shorts hide it, because other people in the city wear them too. One or two other pairs is enough of a test |
 | The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
 | No Bat-Signal at night the first time | Its files are new to the game: close the game and start it once more |
-| The game closes while it loads, after installing 1.1.0 | 1.1.0 only worked together with Leonida Outfitters. Install 1.1.1 over it |
-| The suit is there, but no grapple or glide | Look for `Vice Knight 1.1.1 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
+| The grapple works, but there is no line | Install 1.2.0 over it. In `vise.ini`, in the LMB folder, it has to say `frame_gen_compat = off` |
+| "everything is in except the wardrobe" | You can play. Run INSTALL.bat again to try the wardrobe once more. The reason is in the line that starts with **Wardrobe** |
+| INSTALL.bat shows a question from the wardrobe's installer | Another mod changed the same files. Read what it says and answer, or answer **n** to leave the wardrobe out |
+| The suit is there, but no grapple or glide | Look for `Vice Knight 1.2.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
 
 ### If Windows removes a file
 
@@ -217,13 +224,13 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 
 ## Questions
 
-**Does it change my game files?** No. The game's own files stay as they are. The suit is a separate copy in LMB's `mods` folder.
+**Does it change my game files?** No. The game's own files stay as they are. The suit is a separate copy in LMB's `mods` folder, and the wardrobe adds one new folder, `pack\wardrobe000`.
 
-**Does it touch my saves?** The mod doesn't write to them. Making a backup of your saves before adding any mod is still a good habit.
+**Does it touch my saves?** My scripts don't write to them. Clothes you take in the wardrobe are saved like any other clothes. Making a backup of your saves before adding any mod is still a good habit.
 
 **Can I use it online?** No. Story mode only.
 
-**Can I use the gadgets without the suit?** Yes. Open a command window in the unzipped folder and run `INSTALL.bat mod`. You only see the cape open into wings with a suit that is made for it.
+**Can I use the gadgets without the suit?** Yes. Open a command window in the unzipped folder and run `INSTALL.bat mod`. You only see the cape open into wings with a suit that is made for it. `INSTALL.bat wardrobe` and `INSTALL.bat suit` do only that part.
 
 **Can I change the sounds or how fast he flies?** Yes, see [Settings](#settings).
 
@@ -235,6 +242,7 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 
 - Story mode only. Don't take it online.
 - The suit doesn't show with every pair of pants. See [Fixes](#if-something-doesnt-work).
+- The grapple line is drawn by VISE, so its drawing is kept on. VISE says that this can turn frame generation off.
 - The Bat-Signal only shows at night, about half an hour of game time after sunset.
 - Other scripts that pose Jason or move him through the air can clash with this one.
 
@@ -242,6 +250,7 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 
 1. Run **REMOVE-SUIT.bat** for Jason's normal look.
 2. In the LMB folder, delete `scripts\batman_grapple_glide.luau`, `scripts\batman_signal.luau`, `scripts\lib\batman_moves.luau`, `scripts\batman_sounds`, `mods\stream\batman_gadgets` and `mods\vice_knight_files.dll`.
+3. For the wardrobe, press **Win + R**, paste `%LOCALAPPDATA%\Vice Knight\leonida-outfitters-2.3.3`, press Enter and run **Uninstall.bat** there.
 
 ## Planned
 
@@ -284,6 +293,8 @@ Thanks to the projects it builds on:
 
 - **MinHook** by Tsuda Kageyu: used in my loader ([BSD license](release/setup/loader/source/MinHook-LICENSE.txt)).
 - **VISE** by letilav0: the mod loader and script engine this runs on.
+- **Leonida Outfitters** by SirReborn: the wardrobe. It isn't in this download. INSTALL.bat gets it, unchanged, from [its Releases page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3).
+- **ViceHook** by Ethan Aldrich (0x000NULL): loads the wardrobe.
 - **LMB (LARP More Better)**: the runner it was made on.
 - **Throw animation:** "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - **Glide wind:** made from "Flag in the wind 2" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).

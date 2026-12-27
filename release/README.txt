@@ -1,4 +1,4 @@
-VICE KNIGHT 1.1.1
+VICE KNIGHT 1.2.0
 A Batman-inspired gadget mod for GTA VI, with the suit
 Made by Christfitness
 
@@ -19,6 +19,8 @@ WHAT IT DOES
 - Bat-Signal: one signal over downtown, only at night, visible across the map.
 - Sounds: grapple, glide wind and dive wind. Only one plays at a time.
 - Batman suit: on Jason, with a cape that opens into wings.
+- Wardrobe: Leonida Outfitters by SirReborn, with its own row in the pause menu. INSTALL.bat gets it
+  from its official page.
 - Walking cape sway: silent, and it follows how he really moves.
 
 
@@ -30,17 +32,22 @@ WHAT YOU NEED
   LMB (LARP More Better)  -  0.9.1, game started once with it  -  me, from its page
       (https://github.com/larp-more-better/larp-more-better)
   Xbox controller or keyboard  -  me
-  Internet, about 7 GB of free space  -  only for the install  -  me
+  Internet, about 10 GB of free space  -  only for the install  -  me
   VISE  -  1.1.0, with vise-luau.asi from 0.9.10  -  INSTALL.bat, from its page
       (https://github.com/letilav0/VISE/releases)
+  Leonida Outfitters, the wardrobe  -  2.3.3  -  INSTALL.bat, from its page
+      (https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3)
+  ViceHook, loads the wardrobe  -  0.33.0  -  INSTALL.bat, from its page, if there is none yet
+      (https://github.com/0x000NULL/vicehook/releases/tag/v0.33.0)
   VicePeds Importer  -  1.0.6  -  INSTALL.bat, from its page
       (https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6)
   Python with Pillow  -  3.10 or newer  -  INSTALL.bat asks, if it's missing
 
-Not needed: Kerosene, ViceHook, a trainer or a mod menu.
+Not needed: Kerosene, a trainer or a mod menu.
 
 Versions that work together: LMB 0.9.1, VISE 1.1.0 with vise-luau.asi from 0.9.10, VicePeds
-Importer 1.0.6. Leonida Outfitters 2.3.3 and Kerosene 0.15.0 work beside it, but aren't needed.
+Importer 1.0.6, Leonida Outfitters 2.3.3 and ViceHook 0.33.0. Kerosene 0.15.0 works beside it, but
+isn't needed.
 
 
 WHAT COMES WITH IT
@@ -71,16 +78,18 @@ INSTALL
 =======
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download Vice-Knight-1.1.1.zip.
+2. Download Vice-Knight-1.2.0.zip.
 3. Right-click the zip and choose Extract All.
 4. Double-click INSTALL.bat. If it asks to download something, answer y.
 5. When it says ALL DONE, start the game with LMB and load a story save as Jason.
 
-The installer finds the game and LMB, puts in VISE and the mod, and builds the suit onto Jason. That
-last part takes a few minutes.
+The installer finds the game and LMB, puts in VISE and the mod, runs the wardrobe's own installer
+and answers its questions, and builds the suit onto Jason. The wardrobe and the suit take a few
+minutes each.
 
-The game and LMB are never downloaded or changed. The mod goes into LMB's scripts and mods folders,
-VISE goes beside larp.exe, and the suit is a separate copy in mods\rpf. Files that get replaced are
+The game and LMB are never downloaded, and their files stay as they are. The mod goes into LMB's
+scripts and mods folders, VISE goes beside larp.exe, and the suit is a separate copy in mods\rpf.
+The wardrobe adds a folder of its own to the game, pack\wardrobe000. Files that get replaced are
 saved in _vice-knight-backup in the LMB folder.
 
 
@@ -92,10 +101,11 @@ CHECKLIST FOR A NEW PC
 [ ] INSTALL.bat ends with ALL DONE
 [ ] CHECK.bat says OK on every line
 [ ] In the game: Jason wears the suit. If not, change his pants: some pairs hide it
-[ ] D-pad left twice at a building: the grapple pulls him there
+[ ] D-pad left twice at a building: the grapple pulls him there, on a line you can see
 [ ] Hold X in the air: the cape opens and he glides, with wind sound
 [ ] D-pad right twice: he throws a batarang
 [ ] At night: one Bat-Signal over downtown
+[ ] Pause menu: there is a Wardrobe Studio row
 
 
 HOW TO USE IT
@@ -197,9 +207,16 @@ IF SOMETHING DOESN'T WORK
   Anything is missing  -  Run CHECK.bat. It says what
   The mod is there, but Jason isn't in the suit  -  Run INSTALL.bat again and read the line after
       Suit
+  Jason isn't in the suit after ALL DONE  -  Change his pants. Some pairs hide the suit
+  The grapple works, but there is no line  -  In vise.ini, in the LMB folder, it has to say
+      frame_gen_compat = off
+  "everything is in except the wardrobe"  -  You can play. Run INSTALL.bat again to try the
+      wardrobe once more. The reason is in the line that starts with Wardrobe
+  INSTALL.bat shows a question from the wardrobe's installer  -  Another mod changed the same
+      files. Read what it says and answer, or answer n to leave the wardrobe out
   No Bat-Signal at night the first time  -  Its files are new to the game: close the game and
       start it once more
-  The suit is there, but no grapple or glide  -  Look for Vice Knight 1.1.1 loaded in vise.log in
+  The suit is there, but no grapple or glide  -  Look for Vice Knight 1.2.0 loaded in vise.log in
       the LMB folder. If it isn't there, see below
 
 If Windows removes a file
@@ -215,6 +232,8 @@ KNOWN LIMITS
 ============
 
 - Story mode only. Don't take it online.
+- The grapple line is drawn by VISE, so its drawing is kept on. VISE says that this can turn frame
+  generation off.
 - The Bat-Signal only shows at night, about half an hour of game time after sunset.
 - Other scripts that pose Jason or move him through the air can clash with this one.
 
@@ -224,4 +243,7 @@ UNINSTALL
 
 1. Run REMOVE-SUIT.bat for Jason's normal look.
 2. In the LMB folder, delete scripts\batman_grapple_glide.luau, scripts\batman_signal.luau,
-   scripts\lib\batman_moves.luau, scripts\batman_sounds and mods\stream\batman_gadgets.
+   scripts\lib\batman_moves.luau, scripts\batman_sounds, mods\stream\batman_gadgets and
+   mods\vice_knight_files.dll.
+3. For the wardrobe, press Win + R, paste %LOCALAPPDATA%\Vice Knight\leonida-outfitters-2.3.3,
+   press Enter and run Uninstall.bat there.

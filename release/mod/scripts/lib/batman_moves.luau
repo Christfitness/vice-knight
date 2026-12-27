@@ -1,4 +1,4 @@
--- Vice Knight 1.1.1 by Christfitness
+-- Vice Knight 1.2.0 by Christfitness
 -- Batman's moves: the animation files and the table that says which one is used when.
 -- batman_grapple_glide.luau reads this file. It has to be in the folder scripts\lib.
 --
