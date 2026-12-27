@@ -8,7 +8,9 @@ Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batara
 
 **Version 1.0.0**
 
-### [Download Vice-Knight-1.0.0.zip](https://github.com/Christfitness/vice-knight/raw/main/download/Vice-Knight-1.0.0.zip)
+## [⬇ Download Vice Knight 1.0.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.0.0.zip)
+
+All versions are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
 Read [what you need](#what-you-need) first.
 
@@ -33,8 +35,6 @@ You need all of these. The mod does nothing without them.
 | **VISE** mod loader | **0.9.10 or newer**, with `vise-luau.asi` and `vise-vfs.asi` | https://github.com/letilav0/VISE/releases |
 | An Xbox controller or a keyboard | | |
 
-**Optional**
-
 **You don't need** Kerosene, ViceHook, a trainer or a mod menu.
 
 ### Read this if your antivirus reacts
@@ -47,7 +47,7 @@ What I use: VISE 1.1.0, with only `vise-luau.asi` taken from the official [VISE 
 
 1. Close the game.
 2. Find the folder that has `vise_core.dll` in it. On LMB 0.9.1 that is `%LOCALAPPDATA%\larp-more-better` (paste it into the Explorer address bar).
-3. Download [Vice-Knight-1.0.0.zip](https://github.com/Christfitness/vice-knight/raw/main/download/Vice-Knight-1.0.0.zip), open it and drag the `scripts` and `mods` folders into that folder. Say yes to merging folders.
+3. Download [Vice-Knight-1.0.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.0.0.zip), open it and drag the `scripts` and `mods` folders into that folder. Say yes to merging folders.
 4. Start the game and load a **story mode** save as Jason.
 5. Tap **D-pad left twice** while looking at a building.
 
