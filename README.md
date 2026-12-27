@@ -107,7 +107,7 @@ The game and LMB are never downloaded or changed. The mod goes into LMB's `scrip
 - [ ] CHECK.bat says **OK: every file is there and whole**
 - [ ] INSTALL.bat ends with **ALL DONE**
 - [ ] CHECK.bat says **OK** on every line
-- [ ] In the game: Jason wears the suit
+- [ ] In the game: Jason wears the suit. If not, change his pants
 - [ ] D-pad left twice at a building: the grapple pulls him there
 - [ ] Hold X in the air: the cape opens and he glides, with wind sound
 - [ ] D-pad right twice: he throws a batarang
@@ -191,6 +191,7 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | Windows says it doesn't know INSTALL.bat | The file isn't signed. If you got it from this page, click **More info**, then **Run anyway** |
 | "LMB isn't in the usual place" | Drag the folder with `larp.exe` onto the window and press Enter |
 | Anything is missing | Run CHECK.bat. It says what |
+| Jason isn't in the suit after ALL DONE | Change his **pants**. The suit sits on them, and 73 of the game's 613 pants and shorts hide it, because other people in the city wear them too. One or two other pairs is enough of a test |
 | The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
 | No Bat-Signal at night the first time | Its files are new to the game: close the game and start it once more |
 | The suit is there, but no grapple or glide | Look for `Vice Knight 1.1.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
@@ -218,6 +219,7 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 ## Known limits
 
 - Story mode only. Don't take it online.
+- The suit doesn't show with every pair of pants. See [Fixes](#if-something-doesnt-work).
 - The Bat-Signal only shows at night, about half an hour of game time after sunset.
 - Other scripts that pose Jason or move him through the air can clash with this one.
 
