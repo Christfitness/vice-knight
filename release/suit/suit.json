@@ -1,0 +1,32 @@
+{
+  "name": "Batman Classic",
+  "version": "v11",
+  "model": "BatmanClassic-v11.glb",
+  "sha256": "38a3ada3ccab93b231fb1231aaede9a7bdf6a089757fc7e56d7d0c2d4b9f64f5",
+  "goes on": "jason",
+  "skeleton": "male",
+  "textures inside the model": [
+    "Batman_0_D",
+    "Batman_0_N",
+    "Batman_1_D",
+    "Batman_1_N",
+    "Batman_2_D",
+    "Batman_2_N",
+    "Batman_3_D",
+    "Batman_3_N"
+  ],
+  "bones inside the model": 899,
+  "wing bones": [
+    "PH_CarriableChest",
+    "PH_L_CarriableShoulder",
+    "PH_R_CarriableShoulder",
+    "XH_L_Hand00",
+    "XH_R_Hand00"
+  ],
+  "importer": "VicePeds Importer 1.0.6",
+  "changed importer files": [
+    "build.py",
+    "wardrobe.py",
+    "writer.py"
+  ]
+}

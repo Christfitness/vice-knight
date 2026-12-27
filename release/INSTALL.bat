@@ -2,7 +2,7 @@
 setlocal
 title Vice Knight setup
 cd /d "%~dp0"
-if not exist "tools\setup.py" goto notunzipped
+if not exist "setup\setup.py" goto notunzipped
 call :findpy
 if defined PY goto run
 echo.
@@ -20,7 +20,7 @@ echo  Then run this file again.
 goto end
 :run
 echo.
-%PY% -X utf8 "tools\setup.py" %*
+%PY% -X utf8 "setup\setup.py" %*
 goto end
 :notunzipped
 echo.

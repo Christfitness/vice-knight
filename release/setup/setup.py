@@ -6,15 +6,16 @@ every file), and saves a copy of each file it replaces in _vice-knight-backup.
     INSTALL.bat mod        only the mod
     INSTALL.bat suit       only the suit
     INSTALL.bat undo       Jason's normal look again (REMOVE-SUIT.bat)
+    INSTALL.bat check      only looks: is the download whole, and what is on this PC? (CHECK.bat)
 A folder dropped on INSTALL.bat is used as the runner's folder.
 """
-import hashlib, json, os, shutil, subprocess, sys, tempfile, time, urllib.request, zipfile
+import hashlib, json, os, shutil, struct, subprocess, sys, tempfile, time, urllib.request, zipfile
 
-HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # the release folder: every path starts from here
 J, ENV = os.path.join, os.environ
 LOCAL, ROAMING, HOME = ENV.get("LOCALAPPDATA", ""), ENV.get("APPDATA", ""), os.path.expanduser("~")
 RUNNERS = ("larp.exe", "larp-znver5.exe", "vodka.exe")
-SUIT, SUIT_NAME = J(HERE, "suit", "BatmanClassic-v11.glb"), "Batman Classic"
+LIST = J(HERE, "setup", "checksums.txt")
 CHANGED = J(HERE, "suit", "importer-1.0.6")             # three importer files the winged cape and the cowl need
 TOOL = J(LOCAL, "VicePeds", "vice-knight-importer-1.0.6")  # where this setup keeps the importer's building tools
 WORK = J(LOCAL, "VicePeds", "installer")                # the importer's own notes, shared with its app
@@ -54,6 +55,45 @@ def sha(path):
     return h.hexdigest()
 
 
+def suit_info():
+    """suit.json: the model, its name and whose place it takes."""
+    with open(J(HERE, "suit", "suit.json"), encoding="utf-8") as f:
+        d = json.load(f)
+    return J(HERE, "suit", d["model"]), d["name"], d["goes on"]
+
+
+def download_problems():
+    """What is missing, damaged or named differently in the release folder, against checksums.txt."""
+    try:
+        with open(LIST, encoding="utf-8") as f:
+            want = dict(reversed(line.rstrip("\r\n").split("  ", 1)) for line in f if line.strip())
+    except (OSError, ValueError):
+        return ["setup/checksums.txt is missing or damaged"]
+    out = []
+    for rel, digest in want.items():
+        path, folder = J(HERE, *rel.split("/")), HERE
+        if not os.path.isfile(path):
+            out.append(f"{rel} is missing")
+            continue
+        for part in rel.split("/"):  # Windows doesn't mind another case, other systems do
+            if part not in os.listdir(folder):
+                out.append(f"{rel} has other capital letters than it should")
+                break
+            folder = J(folder, part)
+        if sha(path) != digest:
+            out.append(f"{rel} is damaged or was changed")
+    if not out:
+        glb = suit_info()[0]
+        with open(glb, "rb") as f:
+            magic, _, size = struct.unpack("<4sII", f.read(12))
+            doc = json.loads(f.read(struct.unpack("<I4x", f.read(8))[0]))
+        if magic != b"glTF" or size != os.path.getsize(glb):
+            out.append("the suit's model isn't whole")
+        if any("uri" in x for k in ("buffers", "images") for x in doc.get(k, [])):
+            out.append("the suit's model points to files outside it")
+    return out
+
+
 def game_open():
     try:
         out = subprocess.run(["tasklist", "/fo", "csv", "/nh"], capture_output=True, timeout=60).stdout.decode(errors="replace").lower()
@@ -65,7 +105,7 @@ def game_open():
 
 
 # ---------- where things are ----------
-def find_runner(given=""):
+def find_runner(given="", quiet=False):
     """(the folder with the game's .exe, where VISE goes; the folder with the mods folder)"""
     def look(top):
         for folder in (top, J(top, "bin")):
@@ -73,7 +113,7 @@ def find_runner(given=""):
                 return folder, top
         return None
     found = look(given) if given else look(J(LOCAL, "larp-more-better")) or look(J(LOCAL, "VODKA"))
-    if not found:
+    if not found and not quiet:
         say("LMB isn't in the usual place.")
         say("Not installed yet? Close this window, start the game once with LMB, then run INSTALL.bat again.")
         found = look(ask("Installed somewhere else? Drag the folder with larp.exe onto this window and press Enter:"))
@@ -83,7 +123,7 @@ def find_runner(given=""):
     return exe, os.path.dirname(top) if os.path.basename(os.path.normpath(top)).lower() == "bin" else top
 
 
-def find_game(root):
+def find_game(root, quiet=False):
     """The game folder (packs.rpf is in it). The runner and the importer wrote down where it is."""
     spots = []
     for n in ("larp-game-dir.txt", "game-dir.txt"):
@@ -103,6 +143,8 @@ def find_game(root):
         except (OSError, ValueError, KeyError, TypeError):
             pass
     for again in (False, True):
+        if again and quiet:
+            return ""
         if again:
             spots = [ask("Drag the game folder (the one with packs.rpf in it) onto this window and press Enter:")]
         for s in spots:
@@ -181,7 +223,7 @@ def put_vise(put, whole, luau, folder):
                         rel.startswith(("profiles/", "scripts/lib/")) and not rel.endswith("/"):
                     put.file(rel, z.read(n))
         if not os.path.isfile(J(put.top, "vise.ini")):
-            with open(J(HERE, "tools", "vise.ini"), "rb") as f:
+            with open(J(HERE, "setup", "vise.ini"), "rb") as f:
                 put.file("vise.ini", f.read())
     if luau:
         with zipfile.ZipFile(fetch("VISE 0.9.10", folder)) as z:
@@ -249,6 +291,39 @@ def importer(root, game, *args):
         raise Stop("The importer didn't finish, and Jason looks as he did before.\n " + (str(why) or "\n ".join(rest[-6:]) or "No reason was given."))
 
 
+def check():
+    """Only looks. Nothing is downloaded or changed."""
+    bad = download_problems()
+    say("This download")
+    say("  OK       every file is there and whole" if not bad else "  PROBLEM  " + "\n            ".join(bad))
+    say()
+    say("This PC")
+    ok = lambda good, name, no: say(f"  {'OK      ' if good else 'NOT YET '} {name}" + ("" if good else f": {no}"))
+    ok("WindowsApps" not in sys.prefix + sys.executable and sys.version_info >= (3, 10), "Python", "get it from https://www.python.org/downloads/")
+    ok(not pillow_missing(), "Pillow", "INSTALL.bat gets it")
+    try:
+        found = find_runner(quiet=True)
+    except Stop:
+        found = None
+    ok(found, "LMB", "you bring this. Start the game once with LMB")
+    if found:
+        vise, root = found
+        whole, luau = vise_needs(vise)
+        ok(find_game(root, quiet=True), "Game folder", "you bring this. INSTALL.bat asks where it is")
+        ok(not whole, "VISE", "INSTALL.bat gets it")
+        ok(not luau, "VISE's script file (vise-luau.asi)", "INSTALL.bat gets it")
+        n = [J(d, f) for d, _, fs in os.walk(J(HERE, "mod")) for f in fs]
+        ok(all(os.path.isfile(J(vise, os.path.relpath(f, J(HERE, "mod")))) for f in n), "Vice Knight mod", "run INSTALL.bat")
+        try:
+            with open(J(WORK, "installed.json"), encoding="utf-8") as f:
+                worn = json.load(f)["installed"]["slots"]["jason"]["name"]
+        except (OSError, ValueError, KeyError, TypeError):
+            worn = ""
+        ok(worn == suit_info()[1] and os.path.isfile(J(root, "mods", "rpf", "packs.rpf")), "Suit on Jason", "run INSTALL.bat")
+    if bad:
+        raise Stop("Download the zip again and extract all of it into a new folder.")
+
+
 def pillow_missing():
     return subprocess.run([sys.executable, "-c", "import PIL.Image"], capture_output=True).returncode != 0
 
@@ -256,9 +331,12 @@ def pillow_missing():
 def main(args):
     say("Vice Knight setup, by Christfitness")
     say()
-    words = ("mod", "suit", "undo")
+    words = ("mod", "suit", "undo", "check")
     what = next((a.lower() for a in args if a.lower() in words), "")
     given = next((a for a in args if a.lower() not in words and os.path.isdir(a)), "")
+    if what == "check":
+        check()
+        return
     if "WindowsApps" in sys.prefix + sys.executable:
         raise Stop("This is the Microsoft Store's Python, and Windows keeps its files away from the game.\n"
                    " Get the one from https://www.python.org/downloads/ (tick \"Add python.exe to PATH\") and run this again.")
@@ -266,6 +344,9 @@ def main(args):
         raise Stop("This Python is too old. Get a new one from https://www.python.org/downloads/ and run this again.")
     if game_open():
         raise Stop("The game is open. Close it and run INSTALL.bat again. Nothing was changed.")
+    bad = download_problems()
+    if bad:
+        raise Stop("This download isn't whole, so nothing was changed:\n   " + "\n   ".join(bad) + "\n Download the zip again and extract all of it into a new folder.")
     vise, root = find_runner(given)
     say(f"Runner: {root}")
     suit, mod = what in ("", "suit", "undo"), what in ("", "mod")
@@ -300,7 +381,8 @@ def main(args):
         return
     if suit:
         say("Suit: building it now. This takes a few minutes. Leave this window open.")
-        importer(root, game, "install", SUIT, "--name", SUIT_NAME)
+        model, name, place = suit_info()
+        importer(root, game, "install", model, "--name", name, "--slot", place)
         if not os.path.isfile(J(root, "mods", "vicerpf_mods.dll")):
             raise Stop("mods\\vicerpf_mods.dll is missing, so the suit won't show. Run INSTALL.bat again.")
         say("Suit: in.")

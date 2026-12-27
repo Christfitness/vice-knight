@@ -2,8 +2,10 @@
 
 ## Private copy
 
-- INSTALL.bat: installs the mod and the suit on any of my PCs, and fetches what is missing
-- The converted suit (v11) is in the `suit` folder
+- Everything the install needs is in the `release` folder
+- INSTALL.bat puts the mod, VISE and the converted suit (v11) on any of my PCs
+- CHECK.bat checks the download and the PC
+- Same scripts, sounds and gadgets as on my main PC
 
 ## 1.0.0
 First public release.

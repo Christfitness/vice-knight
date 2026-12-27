@@ -4,26 +4,63 @@
 
 **Made by [Christfitness](https://github.com/Christfitness)**
 
-Private copy for my own PCs. Please don't share it.
+Private copy for my own PCs: the same suit, scripts, sounds and gadgets as on my main PC. Please don't share it.
 
 ## Install on a PC
 
-You need two things on that PC first: the game (Xbox Series build **1.0.2.1**) and **LMB 0.9.1**. Start the game once with LMB, then close it.
+You bring two things: the game (Xbox Series build **1.0.2.1**) and **LMB 0.9.1**. Start the game once with LMB, then close it.
 
-1. On this page, click the green **Code** button, then **Download ZIP**.
+1. Click the green **Code** button, then **Download ZIP**. (Or use `git clone`.)
 2. Right-click the zip and choose **Extract All**.
-3. Double-click **INSTALL.bat** and answer **y**.
+3. Open the **release** folder and double-click **INSTALL.bat**. If it asks to download something, answer **y**.
 4. When it says **ALL DONE**, start the game and load a **story** save as Jason.
 
-That's all. The installer finds the game and LMB, puts in the mod, and builds the suit onto Jason. That last part takes a few minutes and needs about 7 GB of free space.
+The installer finds the game and LMB, puts in the mod, and builds the suit onto Jason. That last part takes a few minutes and needs about 7 GB of free space.
 
-If something is missing, it lists it and asks before it downloads: Python with Pillow, [VISE](https://github.com/letilav0/VISE/releases) and the [VicePeds Importer 1.0.6](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6). They come from their official pages, and VISE and the importer are checked before they're used. Zips that are already in your Downloads folder are used from there.
+It brings along what the mod needs, from the official pages, and checks each of those files before using it: [VISE](https://github.com/letilav0/VISE/releases) and the [VicePeds Importer 1.0.6](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6). Python and Pillow too, if they aren't there. Zips that are already in the Downloads folder are used from there.
 
-**Update:** download the zip again and run INSTALL.bat again. Files it replaces are saved in `_vice-knight-backup` in the LMB folder.
+The game and LMB are never downloaded or changed. The mod goes into LMB's `scripts` and `mods` folders, VISE goes beside `larp.exe`, and the suit is a separate copy in `mods\rpf`.
 
-**Normal Jason again:** run **REMOVE-SUIT.bat**.
+| Run this in `release` | What it does |
+| --- | --- |
+| **INSTALL.bat** | puts in everything. Run it again to update |
+| **CHECK.bat** | only looks: is the download whole, and what is still missing on this PC? |
+| **REMOVE-SUIT.bat** | Jason's normal look again |
 
-**Only the mod, without the suit:** run `INSTALL.bat mod`.
+Files that INSTALL.bat replaces are saved in `_vice-knight-backup` in the LMB folder.
+
+## Checklist for a new PC
+
+- [ ] The game starts with LMB, without the mod
+- [ ] CHECK.bat says **OK: every file is there and whole**
+- [ ] INSTALL.bat ends with **ALL DONE**
+- [ ] CHECK.bat says **OK** on every line
+- [ ] In the game: Jason wears the suit
+- [ ] D-pad left twice at a building: the grapple pulls him there
+- [ ] Hold X in the air: the cape opens and he glides, with wind sound
+- [ ] D-pad right twice: he throws a batarang
+- [ ] At night: one Bat-Signal over downtown
+
+## Folders
+
+```
+vice-knight
+  README.md
+  release                    everything the install needs, in one place
+    INSTALL.bat              start here
+    CHECK.bat
+    REMOVE-SUIT.bat
+    suit
+      BatmanClassic-v11.glb  the converted suit: model, 8 textures and skeleton in one file
+      suit.json              its name, its place (Jason) and its bones
+      importer-1.0.6         three changed importer files for the winged cape
+    mod
+      scripts                grapple, glide, dive, batarang, Bat-Signal, sounds
+      mods                   batarang and Bat-Signal models
+    setup                    the installer, VISE's settings, and the list of checksums
+```
+
+The `release` folder works on its own. It can be moved or copied anywhere, as long as it stays whole.
 
 ## What it does
 
@@ -64,6 +101,7 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | --- | --- |
 | Windows says it doesn't know INSTALL.bat | It's my own file. Click **More info**, then **Run anyway** |
 | "LMB isn't in the usual place" | Drag the folder with `larp.exe` onto the window and press Enter |
+| Anything is missing | Run CHECK.bat. It says what |
 | The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
 | No Bat-Signal at night the first time | Its files are new to the game: close the game and start it once more |
 | The suit is there, but no grapple or glide | Look for `Vice Knight 1.0.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
@@ -78,14 +116,6 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 - The Bat-Signal only shows at night, about half an hour of game time after sunset.
 - Other scripts that pose Jason or move him through the air can clash with this one.
 
-## What's in here
-
-| | |
-| --- | --- |
-| `INSTALL.bat`, `REMOVE-SUIT.bat`, `tools` | the installer |
-| `mod` | the scripts, sounds and gadget models |
-| `suit` | the converted suit, and three changed importer files for the winged cape |
-
 ## Credits
 
 **Vice Knight is made by Christfitness.**
@@ -96,11 +126,12 @@ Thanks to the projects it builds on:
 - **LMB (LARP More Better)**: the runner it was made on.
 - **Throw animation:** "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - **Glide wind:** made from "Flag in the wind 2" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).
-- **Dive wind:** made from "Wind Blowing SFX 01" by Dragon Studio on [Pixabay](https://pixabay.com), reworked and mixed with other sounds.
-- **Grapple sound, batarang, Bat-Signal and the other animations** were made for this mod.
+- **Dive wind:** uses "Wind Blowing SFX 01" by Dragon Studio on [Pixabay](https://pixabay.com).
+- **Grapple and dive wind sounds:** my own picks, for this private copy only. The 1.0.0 release has the versions for sharing.
+- **The batarang, Bat-Signal and the other animations** were made for this mod.
 - The way the rope pulls and swings was inspired by the "Grapple Swing" mod for Arkham Knight. All code here is new.
 
-- **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `suit/importer-1.0.6` are under its [MIT license](suit/importer-1.0.6/LICENSE).
+- **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `release/suit/importer-1.0.6` are under its [MIT license](release/suit/importer-1.0.6/LICENSE).
 
 ## Legal
 

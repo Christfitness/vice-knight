@@ -1,1 +1,6 @@
+# Keep every file byte for byte, so nothing changes on download or git clone
 * -text
+*.glb binary
+*.zdr binary
+*.ztyp binary
+*.wav binary
