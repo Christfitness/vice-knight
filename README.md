@@ -21,7 +21,16 @@ All versions and their notes are on the [Releases page](https://github.com/Chris
 
 > **Private preview.** This page isn't public yet. The Batman suit in it is for private testing only and gets replaced by my own model before a public release.
 
-[Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
+[Clips](#clips) · [Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
+
+## Clips
+
+My own edits, recorded in the game. They start muted, so turn the sound on.
+
+<table><tr>
+<td width="50%"><video src="https://github.com/user-attachments/assets/d0946240-80b5-4d91-bc8c-34c3ddce4671" controls></video></td>
+<td width="50%"><video src="https://github.com/user-attachments/assets/25beac69-a2e9-4980-b08d-d8df993b8335" controls></video></td>
+</tr></table>
 
 ## Pictures
 
