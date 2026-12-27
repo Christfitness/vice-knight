@@ -1,0 +1,43 @@
+name: Report a bug
+description: Something in Vice Knight doesn't work
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please run **CHECK.bat** first. It finds most problems by itself.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Install, Suit or cape, Grapple, Glide, Dive, Batarang, Bat-Signal, Sound, Game crash, Something else]
+    validations:
+      required: true
+  - type: textarea
+    id: check
+    attributes:
+      label: What does CHECK.bat say?
+      description: A picture of the window is fine.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      placeholder: Vice Knight 1.1.0, LMB 0.9.1, VISE 1.1.0
+    validations:
+      required: true
+  - type: input
+    id: mods
+    attributes:
+      label: Other mods you use
+  - type: textarea
+    id: log
+    attributes:
+      label: vise.log
+      description: It's in the LMB folder. Drag the file in here. It shows your Windows user name, so take that out if you want.

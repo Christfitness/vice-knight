@@ -1,16 +1,34 @@
-# Vice Knight
+<p align="center"><img src="pictures/banner.png" alt="Vice Knight" width="100%"></p>
 
-**A Batman-inspired gadget mod for GTA VI, with the suit**
+<h1 align="center">Vice Knight</h1>
 
-**Made by [Christfitness](https://github.com/Christfitness)**
+<p align="center"><b>A Batman-inspired gadget mod for GTA VI, with the suit</b><br>
+Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
+
+<p align="center">
+<img src="https://img.shields.io/badge/version-1.1.0-ec6e60" alt="Version 1.1.0">
+<img src="https://img.shields.io/badge/game-GTA%20VI%201.0.2.1-7a2a68" alt="GTA VI 1.0.2.1">
+<img src="https://img.shields.io/badge/runner-LMB%200.9.1-26164a" alt="LMB 0.9.1">
+<img src="https://img.shields.io/badge/mode-story%20only-444" alt="Story mode only">
+<img src="https://img.shields.io/badge/status-private%20preview-888" alt="Private preview">
+</p>
 
 Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, and light up the Bat-Signal at night. Story mode only.
 
-**Version 1.1.0** · private copy for my own PCs, please don't share it
-
 ## [⬇ Download Vice Knight 1.1.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.1.0.zip)
 
-[Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Changelog](CHANGELOG.md)
+All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
+
+> **Private preview.** This page isn't public yet. The Batman suit in it is for private testing only and gets replaced by my own model before a public release.
+
+[Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
+
+## Pictures
+
+| | |
+| --- | --- |
+| ![The suit](pictures/suit.png) | ![Grapple](pictures/grapple.png) |
+| ![Glide](pictures/glide.png) | ![The signal at night](pictures/signal.png) |
 
 ## What it does
 
@@ -27,10 +45,10 @@ Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batara
 
 | Need | Version | Who brings it |
 | --- | --- | --- |
-| Grand Theft Auto VI | Xbox Series build **1.0.2.1** | **me** |
-| LMB (LARP More Better) | **0.9.1**, game started once with it | **me**, from [its page](https://github.com/larp-more-better/larp-more-better) |
-| Xbox controller or keyboard | | **me** |
-| Internet, about 7 GB of free space | only for the install | **me** |
+| Grand Theft Auto VI | Xbox Series build **1.0.2.1** | **you** |
+| LMB (LARP More Better) | **0.9.1**, game started once with it | **you**, from [its page](https://github.com/larp-more-better/larp-more-better) |
+| Xbox controller or keyboard | | **you** |
+| Internet, about 7 GB of free space | only for the install | **you** |
 | VISE | 1.1.0, with `vise-luau.asi` from 0.9.10 | INSTALL.bat, from [its page](https://github.com/letilav0/VISE/releases) |
 | VicePeds Importer | 1.0.6 | INSTALL.bat, from [its page](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6) |
 | Python with Pillow | 3.10 or newer | INSTALL.bat asks, if it's missing |
@@ -80,6 +98,13 @@ The game and LMB are never downloaded or changed. The mod goes into LMB's `scrip
 - [ ] Hold X in the air: the cape opens and he glides, with wind sound
 - [ ] D-pad right twice: he throws a batarang
 - [ ] At night: one Bat-Signal over downtown
+
+## Quick start
+
+1. Install it (see below) and load a story save as Jason.
+2. Look at a tall building and press **D-pad left twice**.
+3. **Hold X** on the way up. He's thrown off the top and glides.
+4. Fly with the **left stick**. Grapple again before you get low.
 
 ## How to use it
 
@@ -149,7 +174,7 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 
 | You see | Do this |
 | --- | --- |
-| Windows says it doesn't know INSTALL.bat | It's my own file. Click **More info**, then **Run anyway** |
+| Windows says it doesn't know INSTALL.bat | The file isn't signed. If you got it from this page, click **More info**, then **Run anyway** |
 | "LMB isn't in the usual place" | Drag the folder with `larp.exe` onto the window and press Enter |
 | Anything is missing | Run CHECK.bat. It says what |
 | The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
@@ -158,7 +183,23 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 
 ### If Windows removes a file
 
-Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. The installer uses the one from the official VISE 0.9.10 download, which is what my main PC runs. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
+Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. The installer uses the one from the official VISE 0.9.10 download, which is the one I test with. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
+
+## Questions
+
+**Does it change my game files?** No. The game's own files stay as they are. The suit is a separate copy in LMB's `mods` folder.
+
+**Does it touch my saves?** The mod doesn't write to them. Making a backup of your saves before adding any mod is still a good habit.
+
+**Can I use it online?** No. Story mode only.
+
+**Can I use the gadgets without the suit?** Yes. Open a command window in the unzipped folder and run `INSTALL.bat mod`. You only see the cape open into wings with a suit that is made for it.
+
+**Can I change the sounds or how fast he flies?** Yes, see [Settings](#settings).
+
+**Does it work with other runners?** I only test on LMB 0.9.1.
+
+**Does it work with Kerosene?** Yes, I play with both.
 
 ## Known limits
 
@@ -171,6 +212,39 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 1. Run **REMOVE-SUIT.bat** for Jason's normal look.
 2. In the LMB folder, delete `scripts\batman_grapple_glide.luau`, `scripts\batman_signal.luau`, `scripts\lib\batman_moves.luau`, `scripts\batman_sounds` and `mods\stream\batman_gadgets`.
 
+## Planned
+
+- Freeflow-style melee combat, with strikes and counters
+- Sparks, dust and smoke on hits and landings
+- A menu in the game for buttons and volumes
+- Voice lines
+
+What changed in each version is in the [changelog](CHANGELOG.md).
+
+## Report a bug
+
+1. Run **CHECK.bat**. It finds most problems by itself.
+2. Look at [Fixes](#if-something-doesnt-work) and at the [bugs that are already reported](https://github.com/Christfitness/vice-knight/issues).
+3. Still broken? [Open a bug report](https://github.com/Christfitness/vice-knight/issues/new?template=bug_report.yml). The form asks for:
+   - what you did, and what happened instead
+   - what CHECK.bat says
+   - your versions of Vice Knight, LMB and VISE, and your other mods
+   - `vise.log` from the LMB folder. It shows your Windows user name, so take that out if you want
+
+Ideas are welcome there too.
+
+## Permissions
+
+| | |
+| --- | --- |
+| Play with it | Yes |
+| Change it for yourself | Yes |
+| Videos, streams and screenshots, also monetized | Yes |
+| Upload it again somewhere else, changed or not | No, link to this page |
+| Put it in a mod pack or in another mod | Ask me first |
+| Sell it, or put it behind a paywall | No |
+| Say you made it | No |
+
 ## Credits
 
 **Vice Knight is made by Christfitness.**
@@ -182,11 +256,18 @@ Thanks to the projects it builds on:
 - **Throw animation:** "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - **Glide wind:** made from "Flag in the wind 2" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).
 - **Dive wind:** uses "Wind Blowing SFX 01" by Dragon Studio on [Pixabay](https://pixabay.com).
-- **Grapple and dive wind sounds:** my own picks, for this private copy only. The 1.0.0 release has the versions for sharing.
+- **Grapple and dive wind sounds:** my own picks, for this private preview only. The 1.0.0 release has the versions for sharing.
 - **The batarang, Bat-Signal and the other animations** were made for this mod.
 - The way the rope pulls and swings was inspired by the "Grapple Swing" mod for Arkham Knight. All code here is new.
 - **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `release/suit/importer-1.0.6` are under its [MIT license](release/suit/importer-1.0.6/LICENSE).
 
+## License
+
+- **My scripts, my sounds, my gadget models and the installer:** Copyright (c) 2026 Christfitness. The full text is in [LICENSE.txt](LICENSE.txt).
+- **The three importer files** in `release/suit/importer-1.0.6`: [MIT license](release/suit/importer-1.0.6/LICENSE), by FrosttysBots, with my changes.
+- **The Batman suit** and the private sounds: not covered, and not for sharing.
+- **Everything the installer downloads** keeps the license of its maker.
+
 ## Legal
 
-A free fan mod for my own use. It is not made, approved or supported by DC, Warner Bros., Rocksteady, Rockstar Games or Take-Two. Batman, the suit's design and GTA belong to their owners. The suit is for my own PCs only and is not covered by [LICENSE.txt](LICENSE.txt), which is about my scripts, sounds and gadgets.
+This is a free fan mod. It is not made, approved or supported by DC, Warner Bros., Rocksteady, Rockstar Games or Take-Two. Batman, the suit's design and GTA belong to their owners. Use it at your own risk.
