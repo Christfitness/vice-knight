@@ -1,4 +1,4 @@
--- Bat-Signal over Vice City - part of Vice Knight 1.0.0 by Christfitness - story mode only
+-- Bat-Signal over Vice City - part of Vice Knight 1.1.0 by Christfitness - story mode only
 --
 -- A searchlight on a roof downtown throws a round light with a flying bat onto the night sky. It comes on by itself after
 -- sunset and goes out before sunrise, by the game's own clock. During the day there is nothing: no light, no model, only a
@@ -461,4 +461,4 @@ vise.on_unload(function(reason)
     if reason ~= "shutdown" then for _, p in ipairs(PARTS) do if p.h and exists(p.h) ~= false then pcall(wipe, p.h) end end end
 end)
 
-log("Vice Knight 1.0.0 loaded: " .. (ON and string.format("comes on after sunset, brightness %d, lamp at x %.1f, y %.1f, z %.1f (%s)", LEVEL, lamp[1], lamp[2], lamp[3], (spot and "your pin" or "downtown") .. (place.near < 9000.0 and ", on the roof it found" or ", roof not seen yet")) or "switched off"))
+log("Vice Knight 1.1.0 loaded: " .. (ON and string.format("comes on after sunset, brightness %d, lamp at x %.1f, y %.1f, z %.1f (%s)", LEVEL, lamp[1], lamp[2], lamp[3], (spot and "your pin" or "downtown") .. (place.near < 9000.0 and ", on the roof it found" or ", roof not seen yet")) or "switched off"))

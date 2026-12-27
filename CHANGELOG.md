@@ -1,11 +1,14 @@
 # Changelog
 
-## Private copy
+## 1.1.0
+Private release for my own PCs.
 
-- Everything the install needs is in the `release` folder
-- INSTALL.bat puts the mod, VISE and the converted suit (v11) on any of my PCs
-- CHECK.bat checks the download and the PC
+- The Batman suit for Jason (v11), with a cape that opens into wings
+- INSTALL.bat: puts in VISE, the mod and the suit, and finds the folders by itself
+- CHECK.bat: checks the download and the PC
+- REMOVE-SUIT.bat: Jason's normal look again
 - Same scripts, sounds and gadgets as on my main PC
+- Full guide: how to grapple, glide, dive, throw and move the signal. Also as README.txt
 
 ## 1.0.0
 First public release.

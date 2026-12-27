@@ -1,4 +1,4 @@
--- Vice Knight 1.0.0 by Christfitness: grapple, glide, dive and batarang - story mode only
+-- Vice Knight 1.1.0 by Christfitness: grapple, glide, dive and batarang - story mode only
 -- The moves of his throw and of the grapple shot are in scripts\lib\batman_moves.luau. Without that file he still
 -- flies and throws, only his arm stays down.
 --
@@ -3053,4 +3053,4 @@ vise.on_unload(function(reason)
     if reason ~= "shutdown" and last_ped then stop_all(last_ped, "script reload") end
 end)
 
-log("Vice Knight 1.0.0 loaded: B / D-pad right twice = batarang (End = test display), G / D-pad left twice = grapple (X held = boost), X in the air = glide, let go = dive, Page Up, F9 off/on; cape " .. (CAPE_OPENS and "opens" or "stays closed") .. ", sounds " .. (sound.ok and "on" or "off: this VISE has none") .. ", raycasts " .. tostring(ray_state or "not tried yet") .. ", moves " .. (bat.moves and (pose.fire and "read" or "read, but without the grapple") or "NOT FOUND (scripts\\lib\\batman_moves.luau)"))
+log("Vice Knight 1.1.0 loaded: B / D-pad right twice = batarang (End = test display), G / D-pad left twice = grapple (X held = boost), X in the air = glide, let go = dive, Page Up, F9 off/on; cape " .. (CAPE_OPENS and "opens" or "stays closed") .. ", sounds " .. (sound.ok and "on" or "off: this VISE has none") .. ", raycasts " .. tostring(ray_state or "not tried yet") .. ", moves " .. (bat.moves and (pose.fire and "read" or "read, but without the grapple") or "NOT FOUND (scripts\\lib\\batman_moves.luau)"))
