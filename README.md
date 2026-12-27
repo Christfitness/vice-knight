@@ -10,6 +10,8 @@ Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batara
 
 ## [⬇ Download Vice Knight 1.0.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.0.0.zip)
 
+[Install](#install) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Permissions](#permissions)
+
 All versions are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
 Read [what you need](#what-you-need) first.
@@ -23,6 +25,8 @@ Read [what you need](#what-you-need) first.
 - **Bat-Signal:** one signal over downtown, only at night, visible across the map.
 - **Sounds:** grapple, glide wind and dive wind. Only one plays at a time.
 - **Walking cape sway:** silent, and it follows how he really moves.
+
+**About the cape:** the mod works with any outfit, but the wings only show on a suit rigged for them. The download doesn't include a suit.
 
 ## What you need
 
@@ -80,7 +84,7 @@ larp-more-better\
 | Glide without holding a button | | Page Up |
 | Move the Bat-Signal to your map pin (no pin: back downtown) | | Page Down |
 | Batarang test display | | End |
-| Everything off and on | | F9 |
+| Grapple, glide and batarang off and on (not the Bat-Signal) | | F9 |
 
 ## Settings
 
@@ -107,6 +111,7 @@ Open `vise.log` in the same folder as `vise_core.dll` and search for:
 | `vise-luau.asi` with `error 225` | your antivirus removed that file, see above |
 | `moves: ...` or `moves NOT FOUND` | `scripts\lib\batman_moves.luau` is missing |
 | `batarang: the game doesn't know the model` | the `mods\stream\batman_gadgets` folder is missing |
+| `the game doesn't know this model yet` | the Bat-Signal files are new: close the game and start it once more |
 
 When you report a bug, please add your `vise.log`, your runner and its version.
 
