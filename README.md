@@ -1,10 +1,16 @@
 # Vice Knight
 
-**A Batman-inspired gadget mod for GTA VI, by Christfitness**
+**A Batman-inspired gadget mod for GTA VI**
+
+**Made by [Christfitness](https://github.com/Christfitness)**
 
 Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, and light up the Bat-Signal at night. Story mode only.
 
 **Version 1.0.0**
+
+### [Download Vice-Knight-1.0.0.zip](https://github.com/Christfitness/vice-knight/raw/main/download/Vice-Knight-1.0.0.zip)
+
+Read [what you need](#what-you-need) first.
 
 ## What it does
 
@@ -44,7 +50,7 @@ What I use: VISE 1.1.0, with only `vise-luau.asi` taken from the official [VISE 
 
 1. Close the game.
 2. Find the folder that has `vise_core.dll` in it. On LMB 0.9.1 that is `%LOCALAPPDATA%\larp-more-better` (paste it into the Explorer address bar).
-3. Get `Vice-Knight-1.0.0.zip` from the [Releases page](https://github.com/Christfitness/vice-knight/releases), open it and drag the `scripts` and `mods` folders into that folder. Say yes to merging folders.
+3. Download [Vice-Knight-1.0.0.zip](https://github.com/Christfitness/vice-knight/raw/main/download/Vice-Knight-1.0.0.zip), open it and drag the `scripts` and `mods` folders into that folder. Say yes to merging folders.
 4. Start the game and load a **story mode** save as Jason.
 5. Tap **D-pad left twice** while looking at a building.
 
@@ -118,6 +124,8 @@ Close the game and delete these. Nothing in the game itself is changed.
 - `mods\stream\batman_gadgets`
 
 ## Credits
+
+**Vice Knight is made by Christfitness.** Thanks to the projects it builds on:
 
 - **VISE** by letilav0: the mod loader and script engine this runs on.
 - **LMB (LARP More Better)**: the runner it was made on.
