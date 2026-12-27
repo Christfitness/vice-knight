@@ -35,9 +35,6 @@ You need all of these. The mod does nothing without them.
 
 **Optional**
 
-- **A Batman suit.** It is **not included**, because the suit models out there aren't mine to share. The mod plays as Jason, in whatever he wears.
-- The cape only opens into wings on a suit whose cape is rigged to these bones: `PH_CarriableChest`, `PH_L_CarriableShoulder`, `PH_R_CarriableShoulder`, `XH_L_Hand00`, `XH_R_Hand00`. With any other outfit you still grapple, glide and dive, just without visible wings.
-
 **You don't need** Kerosene, ViceHook, a trainer or a mod menu.
 
 ### Read this if your antivirus reacts
