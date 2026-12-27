@@ -2,7 +2,7 @@
 
 <h1 align="center">Vice Knight</h1>
 
-<p align="center"><b>A Batman-inspired gadget mod for GTA VI, with the suit</b><br>
+<p align="center"><b>A Batman-inspired mod for GTA VI, with the suit</b><br>
 Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
 
 <p align="center">
