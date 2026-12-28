@@ -3,10 +3,14 @@ setlocal
 title Vice Knight setup
 cd /d "%~dp0"
 if not exist "setup\setup.py" goto notunzipped
+set "PYTHONDONTWRITEBYTECODE=1"
+set PY="%~dp0setup\python\python.exe"
+%PY% -c "import PIL.Image" >nul 2>nul
+if %errorlevel%==0 goto run
 call :findpy
 if defined PY goto run
 echo.
-echo  Python is needed once. It's free, from python.org, about 30 MB.
+echo  The Python that comes with this is missing or damaged. A normal one works too, from python.org, about 30 MB.
 choice /c YN /m " Install it now"
 if errorlevel 2 goto nopy
 winget install --exact --id Python.Python.3.13 --source winget --scope user

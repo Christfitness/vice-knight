@@ -17,7 +17,7 @@ Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batara
 
 ## [⬇ Download Vice Knight 1.3.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.3.0.zip)
 
-All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
+Everything is in this one zip, about 175 MB. The install needs no internet. All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
 
 [Clips](#clips) · [Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Older versions](#going-back-to-an-older-version) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
@@ -54,7 +54,7 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 - **Bat-Signal:** one signal over downtown, only at night, visible across the map. It gets weaker in rain and fog, and goes out in the worst storms.
 - **Sounds:** grapple, glide wind, dive wind, and the hits in a fight.
 - **Batman suit:** on Jason, with a cape that opens into wings.
-- **Wardrobe:** Leonida Outfitters by SirReborn, with its own row in the pause menu. INSTALL.bat gets it from its official page.
+- **Wardrobe:** Leonida Outfitters by SirReborn, with its own row in the pause menu. It comes with this download, and INSTALL.bat puts it in.
 - **Walking cape:** it folds, swings with his steps and settles when he stops. It makes no sound.
 
 ## What you need
@@ -64,14 +64,14 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 | Grand Theft Auto VI | Xbox Series build **1.0.2.1** | **you** |
 | LMB (LARP More Better) | **0.9.1**, game started once with it | **you**, from [its page](https://github.com/larp-more-better/larp-more-better) |
 | Xbox controller or keyboard | | **you** |
-| Internet, about 10 GB of free space | only for the install | **you** |
-| VISE | 1.1.0, with `vise-luau.asi` from 0.9.10 | INSTALL.bat, from [its page](https://github.com/letilav0/VISE/releases) |
-| Leonida Outfitters, the wardrobe | 2.3.3 | INSTALL.bat, from [its page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3) |
-| ViceHook, loads the wardrobe | 0.33.0 | INSTALL.bat, from [its page](https://github.com/0x000NULL/vicehook/releases/tag/v0.33.0), if there is none yet |
-| VicePeds Importer | 1.0.6 | INSTALL.bat, from [its page](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6) |
-| Python with Pillow | 3.10 or newer | INSTALL.bat asks, if it's missing |
+| About 10 GB of free space | for the install | **you** |
+| VISE | 1.1.0, with `vise-luau.asi` from 0.9.10 | in the download, the official files from [its page](https://github.com/letilav0/VISE/releases) |
+| Leonida Outfitters, the wardrobe | 2.3.3 | in the download, the official file from [its page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3) |
+| ViceHook, loads the wardrobe | 0.33.0 | in the download, the official file from [its page](https://github.com/0x000NULL/vicehook/releases/tag/v0.33.0). It only goes in if there is none yet |
+| VicePeds Importer, puts the suit on Jason | 1.0.6, only its building tools | in the download, unchanged from [its page](https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6) |
+| Python with Pillow, runs the installer | 3.12 with 13.0.0 | in the download. It runs from its folder and isn't installed on the PC |
 
-**Not needed:** Kerosene, a trainer or a mod menu.
+**Not needed:** internet for the install, Python on the PC, Kerosene, a trainer or a mod menu.
 
 ### Versions that work together
 
@@ -91,7 +91,7 @@ This is the set on my main PC. If something acts up, compare with this first.
 
 | File, in `release` or in the unzipped download | What it does |
 | --- | --- |
-| `INSTALL.bat` | puts in everything. Run it again to update |
+| `INSTALL.bat` | puts in everything, without internet. Run it again to update |
 | `CHECK.bat` | only looks: is the download whole, and what is still missing on this PC? |
 | `REMOVE-SUIT.bat` | Jason's normal look again |
 | `README.txt` | this guide, for when there's no internet |
@@ -108,20 +108,22 @@ This is the set on my main PC. If something acts up, compare with this first.
 | `mod\mods\stream\batman_gadgets` | 14 files: the batarang and Bat-Signal models |
 | `setup` | the installer, VISE's settings and the list of checksums |
 | `setup\loader` | a small loader I made, so LMB can read the suit's file. Its source is beside it |
+| `setup\downloads` | 5 zips, the official files unchanged: VISE 1.1.0, VISE 0.9.10 (for `vise-luau.asi`), ViceHook 0.33.0, Leonida Outfitters 2.3.3 and the building tools of VicePeds Importer 1.0.6. INSTALL.bat opens them by itself |
+| `setup\python` | a small Python 3.12 with Pillow 13.0.0, only for the installer |
 
-The `release` folder works on its own. It can be moved or copied anywhere, as long as it stays whole.
+The `release` folder works on its own. It can be moved or copied anywhere, as long as it stays whole. Only the game and LMB are not in it.
 
 ## Install
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
 2. Download [Vice-Knight-1.3.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.3.0.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
 3. Right-click the zip and choose **Extract All**.
-4. Double-click **INSTALL.bat**. If it asks to download something, answer **y**.
+4. Double-click **INSTALL.bat**. It needs no internet and no Python on the PC.
 5. When it says **ALL DONE**, start the game with LMB and load a **story** save as Jason.
 
 The installer finds the game and LMB, puts in VISE and the mod, runs the wardrobe's own installer and answers its questions, and builds the suit onto Jason. The wardrobe and the suit take a few minutes each.
 
-The game and LMB are never downloaded, and their files stay as they are. The mod goes into LMB's `scripts` and `mods` folders, VISE goes beside `larp.exe`, and the suit is a separate copy in `mods\rpf`. The wardrobe adds a folder of its own to the game, `pack\wardrobe000`. Files that get replaced are saved in `_vice-knight-backup` in the LMB folder.
+Everything it puts in comes from the unzipped folder. The game and LMB are not in it, and their files stay as they are. The mod goes into LMB's `scripts` and `mods` folders, VISE goes beside `larp.exe`, and the suit is a separate copy in `mods\rpf`. The wardrobe adds a folder of its own to the game, `pack\wardrobe000`. Files that get replaced are saved in `_vice-knight-backup` in the LMB folder.
 
 ## Checklist for a new setup
 
@@ -139,7 +141,7 @@ The game and LMB are never downloaded, and their files stay as they are. The mod
 
 ## Quick start
 
-1. Install it (see below) and load a story save as Jason.
+1. Install it (see above) and load a story save as Jason.
 2. Look at a tall building and press **D-pad left twice**.
 3. **Hold X** on the way up. He's thrown off the top and glides.
 4. Fly with the **left stick**. Grapple again before you get low.
@@ -232,6 +234,8 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | You see | Do this |
 | --- | --- |
 | Windows says it doesn't know INSTALL.bat | The file isn't signed. If you got it from this page, click **More info**, then **Run anyway** |
+| "This download isn't whole" | Download the zip again and extract all of it into a new folder. If the same file is missing again, look in the protection history of Windows Security |
+| "The Python that comes with this is missing or damaged" | Answer **n**, download the zip again and extract all of it into a new folder. If it says so again, answer **y**: then it installs a normal Python, and that needs internet |
 | "LMB isn't in the usual place" | Drag the folder with `larp.exe` onto the window and press Enter |
 | Anything is missing | Run CHECK.bat. It says what |
 | Jason isn't in the suit after ALL DONE | Change his **pants**. The suit sits on them, and 73 of the game's 613 pants and shorts hide it, because other people in the city wear them too. One or two other pairs is enough of a test |
@@ -246,9 +250,11 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 
 ### If Windows removes a file
 
-Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. My own `vice_knight_files.dll` isn't signed either, so if Windows ever removes that one, the suit won't show. The installer uses the one from the official VISE 0.9.10 download, which is the one I test with. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
+Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE issue 545](https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. My own `vice_knight_files.dll` isn't signed either, so if Windows ever removes that one, the suit won't show. For `vise-luau.asi` the installer uses the one from the official VISE 0.9.10, which comes with this download. It's the one I test with. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
 
 ## Questions
+
+**Does the install need internet or Python?** No. Everything it puts in is in the download, and so is a small Python for the installer. You only bring the game and LMB.
 
 **Does it change my game files?** No. The game's own files stay as they are. The suit is a separate copy in LMB's `mods` folder, and the wardrobe adds one new folder, `pack\wardrobe000`.
 
@@ -283,7 +289,7 @@ Every version stays on the [Releases page](https://github.com/Christfitness/vice
 2. Download the zip of the version you want, and choose **Extract All**.
 3. Run its **INSTALL.bat**. It puts that version's files in, and saves the ones it replaces in `_vice-knight-backup` in the LMB folder.
 
-Going back to 1.2.0 leaves the fight's files where they are. That version doesn't use them.
+Going back to 1.2.0 leaves the fight's files where they are. That version doesn't use them. The install of 1.2.0 and older needs Python on the PC, and internet for what is missing.
 
 ## Uninstall
 
@@ -331,7 +337,7 @@ Thanks to the projects it builds on:
 
 - **MinHook** by Tsuda Kageyu: used in my loader ([BSD license](release/setup/loader/source/MinHook-LICENSE.txt)).
 - **VISE** by letilav0: the mod loader and script engine this runs on.
-- **Leonida Outfitters** by SirReborn: the wardrobe. It isn't in this download. INSTALL.bat gets it, unchanged, from [its Releases page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3).
+- **Leonida Outfitters** by SirReborn: the wardrobe. It is in this private copy, unchanged, from [its Releases page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3). SirReborn asks not to re-upload it, so this copy is never shared or made public.
 - **ViceHook** by Ethan Aldrich (0x000NULL): loads the wardrobe.
 - **LMB (LARP More Better)**: the runner it was made on.
 - **Batman-Arkham-Combat** by Mix and Jam (André Cardoso): the fight moves, and how the fight plays ([project](https://github.com/mixandjam/Batman-Arkham-Combat), [MIT license](release/mod/scripts/lib/batman_fight_credits.txt)). Its animations are from Mixamo (Adobe). Here they are turned into moves for this game.
@@ -343,14 +349,16 @@ Thanks to the projects it builds on:
 - **The batarang, the Bat-Signal, the spare hit sounds, the pictures of the hits and the other animations** were made for this mod.
 - The way the rope pulls and swings was inspired by the "Grapple Swing" mod for Arkham Knight. All code here is new.
 - **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `release/suit/importer-1.0.6` are under its [MIT license](release/suit/importer-1.0.6/LICENSE).
+- **Python** by the Python Software Foundation, and **Pillow** by Jeffrey 'Alex' Clark and contributors: they run the installer.
 
 ## License
 
 - **My scripts, my sounds, my gadget models and the installer:** Copyright (c) 2026 Christfitness. The full text is in [LICENSE.txt](LICENSE.txt).
 - **The three importer files** in `release/suit/importer-1.0.6`: [MIT license](release/suit/importer-1.0.6/LICENSE), by FrosttysBots, with my changes.
 - **The fight moves** in `batman_fight_moves.luau` and `batman_fight_air.luau`: from Mix and Jam's project, [MIT license](release/mod/scripts/lib/batman_fight_credits.txt).
-- **The Batman suit** and the private sounds, also the folder `knight`: not covered, and not for sharing.
-- **Everything the installer downloads** keeps the license of its maker.
+- **The Batman suit** and the private sounds, also the folder `knight`: not covered, and not for sharing. The wardrobe isn't for sharing either.
+- **The official files** in `release/setup/downloads` keep the licenses of their makers. VISE, ViceHook and VicePeds: MIT. Leonida Outfitters: free to use, not to upload again. The texts are inside the zips, also for the parts they use from others.
+- **The small Python** in `release/setup/python`: [PSF license](release/setup/python/LICENSE.txt). **Pillow** in it: [MIT-CMU license](release/setup/python/Lib/site-packages/pillow-13.0.0.dist-info/licenses/LICENSE).
 
 ## Legal
 

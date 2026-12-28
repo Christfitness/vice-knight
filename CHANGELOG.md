@@ -10,6 +10,7 @@
 - **Fixed:** boosted off a wall, he spun round in one frame and the cape whirled with him. Now he comes round smoothly
 - **Fixed:** close to a wall, the glide sometimes ignored the stick
 - **Fixed:** in rain the Bat-Signal broke up into small glowing boxes. It gets weaker with the weather now, goes out in the worst storms, and comes back
+- **New:** everything is in the download now: VISE, the wardrobe, ViceHook, the tools that build the suit, and a small Python. The install needs no internet and no Python on the PC. All my hit sounds are in it too
 - The guide says how to go back to an older version
 
 ## 1.2.0

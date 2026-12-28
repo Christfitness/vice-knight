@@ -23,8 +23,8 @@ WHAT IT DOES
   rain and fog, and goes out in the worst storms.
 - Sounds: grapple, glide wind, dive wind, and the hits in a fight.
 - Batman suit: on Jason, with a cape that opens into wings.
-- Wardrobe: Leonida Outfitters by SirReborn, with its own row in the pause menu. INSTALL.bat gets it
-  from its official page.
+- Wardrobe: Leonida Outfitters by SirReborn, with its own row in the pause menu. It comes with this
+  download, and INSTALL.bat puts it in.
 - Walking cape: it folds, swings with his steps and settles when he stops. It makes no sound.
 
 
@@ -36,18 +36,20 @@ WHAT YOU NEED
   LMB (LARP More Better)  -  0.9.1, game started once with it  -  me, from its page
       (https://github.com/larp-more-better/larp-more-better)
   Xbox controller or keyboard  -  me
-  Internet, about 10 GB of free space  -  only for the install  -  me
-  VISE  -  1.1.0, with vise-luau.asi from 0.9.10  -  INSTALL.bat, from its page
-      (https://github.com/letilav0/VISE/releases)
-  Leonida Outfitters, the wardrobe  -  2.3.3  -  INSTALL.bat, from its page
+  About 10 GB of free space  -  for the install  -  me
+  VISE  -  1.1.0, with vise-luau.asi from 0.9.10  -  in the download, the official files
+      from its page (https://github.com/letilav0/VISE/releases)
+  Leonida Outfitters, the wardrobe  -  2.3.3  -  in the download, the official file from its page
       (https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3)
-  ViceHook, loads the wardrobe  -  0.33.0  -  INSTALL.bat, from its page, if there is none yet
-      (https://github.com/0x000NULL/vicehook/releases/tag/v0.33.0)
-  VicePeds Importer  -  1.0.6  -  INSTALL.bat, from its page
-      (https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6)
-  Python with Pillow  -  3.10 or newer  -  INSTALL.bat asks, if it's missing
+  ViceHook, loads the wardrobe  -  0.33.0  -  in the download, the official file from its page
+      (https://github.com/0x000NULL/vicehook/releases/tag/v0.33.0). It only goes in if there is none
+      yet
+  VicePeds Importer, puts the suit on Jason  -  1.0.6, only its building tools  -  in the download,
+      unchanged from its page (https://github.com/FrosttysBots/VicePeds/releases/tag/v1.0.6)
+  Python with Pillow, runs the installer  -  3.12 with 13.0.0  -  in the download. It runs from its
+      folder and isn't installed on the PC
 
-Not needed: Kerosene, a trainer or a mod menu.
+Not needed: internet for the install, Python on the PC, Kerosene, a trainer or a mod menu.
 
 Versions that work together: LMB 0.9.1, VISE 1.1.0 with vise-luau.asi from 0.9.10, VicePeds
 Importer 1.0.6, Leonida Outfitters 2.3.3 and ViceHook 0.33.0. Kerosene 0.15.0 works beside it, but
@@ -58,7 +60,7 @@ WHAT COMES WITH IT
 ==================
 
   File  -  What it does
-  INSTALL.bat  -  puts in everything. Run it again to update
+  INSTALL.bat  -  puts in everything, without internet. Run it again to update
   CHECK.bat  -  only looks: is the download whole, and what is still missing on this PC?
   REMOVE-SUIT.bat  -  Jason's normal look again
   README.txt  -  this guide, for when there's no internet
@@ -78,27 +80,36 @@ WHAT COMES WITH IT
   mod\mods\stream\batman_gadgets  -  14 files: the batarang and Bat-Signal models
   setup  -  the installer, VISE's settings and the list of checksums
   setup\loader  -  a small loader I made, so LMB can read the suit's file. Its source is beside it
+  setup\downloads  -  5 zips, the official files unchanged: VISE 1.1.0, VISE 0.9.10 (for
+      vise-luau.asi), ViceHook 0.33.0, Leonida Outfitters 2.3.3 and the building tools of VicePeds
+      Importer 1.0.6. INSTALL.bat opens them by itself
+  setup\python  -  a small Python 3.12 with Pillow 13.0.0, only for the installer
 
 The release folder works on its own. It can be moved or copied anywhere, as long as it stays whole.
+Only the game and LMB are not in it.
+
+These parts keep the licenses of their makers, and the texts are in the files: VISE, ViceHook and
+VicePeds MIT, Python PSF, Pillow MIT-CMU. SirReborn asks not to re-upload Leonida Outfitters, so
+this copy is never shared or made public.
 
 
 INSTALL
 =======
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download Vice-Knight-1.3.0.zip.
+2. Download Vice-Knight-1.3.0.zip, about 175 MB. Everything is in it.
 3. Right-click the zip and choose Extract All.
-4. Double-click INSTALL.bat. If it asks to download something, answer y.
+4. Double-click INSTALL.bat. It needs no internet and no Python on the PC.
 5. When it says ALL DONE, start the game with LMB and load a story save as Jason.
 
 The installer finds the game and LMB, puts in VISE and the mod, runs the wardrobe's own installer
 and answers its questions, and builds the suit onto Jason. The wardrobe and the suit take a few
 minutes each.
 
-The game and LMB are never downloaded, and their files stay as they are. The mod goes into LMB's
-scripts and mods folders, VISE goes beside larp.exe, and the suit is a separate copy in mods\rpf.
-The wardrobe adds a folder of its own to the game, pack\wardrobe000. Files that get replaced are
-saved in _vice-knight-backup in the LMB folder.
+Everything it puts in comes from the unzipped folder. The game and LMB are not in it, and their
+files stay as they are. The mod goes into LMB's scripts and mods folders, VISE goes beside larp.exe,
+and the suit is a separate copy in mods\rpf. The wardrobe adds a folder of its own to the game,
+pack\wardrobe000. Files that get replaced are saved in _vice-knight-backup in the LMB folder.
 
 
 CHECKLIST FOR A NEW PC
@@ -222,8 +233,8 @@ game runs.
 
 - How fast the fight is, how much a hit does, the bar: lib\batman_fight.luau (SPEED, PUNCHES, KICKS,
   FLIGHT, DAMAGE, BAR)
-- Sparks, light, dust and the volume of the hits: lib\batman_fight_impact.luau (BURST, SPARKS, LIGHT,
-  DUST, VOLUME, SWOOSH)
+- Sparks, light, dust and the volume of the hits: lib\batman_fight_impact.luau (BURST, SPARKS,
+  LIGHT, DUST, VOLUME, SWOOSH)
 - How much the cape moves on foot: batman_grapple_glide.luau (CAPE_WALK, CAPE_FOLDS)
 - The Bat-Signal in bad weather: batman_signal.luau (RAIN_DIM and the list WEATHER)
 
@@ -236,6 +247,11 @@ IF SOMETHING DOESN'T WORK
 
   You see  -  Do this
   Windows says it doesn't know INSTALL.bat  -  It's my own file. Click More info, then Run anyway
+  "This download isn't whole"  -  Download the zip again and extract all of it into a new folder. If
+      the same file is missing again, look in the protection history of Windows Security
+  "The Python that comes with this is missing or damaged"  -  Answer n, download the zip again and
+      extract all of it into a new folder. If it says so again, answer y: then it installs a normal
+      Python, and that needs internet
   "LMB isn't in the usual place"  -  Drag the folder with larp.exe onto the window and press Enter
   Anything is missing  -  Run CHECK.bat. It says what
   The mod is there, but Jason isn't in the suit  -  Run INSTALL.bat again and read the line after
@@ -260,8 +276,9 @@ If Windows removes a file
 
 Windows Defender has been removing vise-luau.asi from VISE 1.1.0 (VISE issue 545
 (https://github.com/letilav0/VISE/issues/545)). Without that file nothing in the mod works. The
-installer uses the one from the official VISE 0.9.10 download, which is what my main PC runs. If
-VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the antivirus off.
+installer uses the one from the official VISE 0.9.10, which comes with this download and is what my
+main PC runs. If VISE was updated and the mod stopped working, run INSTALL.bat again. Don't turn the
+antivirus off.
 
 
 KNOWN LIMITS
@@ -288,6 +305,7 @@ Every version stays on the Releases page
    _vice-knight-backup in the LMB folder.
 
 Going back to 1.2.0 leaves the fight's files where they are. That version doesn't use them.
+The install of 1.2.0 and older needs Python on the PC, and internet for what is missing.
 
 
 UNINSTALL

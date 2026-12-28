@@ -21,6 +21,11 @@ These parts are not covered by the rules above and keep their own terms:
   from the mod "Knight Sounds AO" (Nexus Mods). They are in this private copy only and not for sharing
 - cape_wind.wav is based on "Flag in the wind 2" by Joseph Sardin, BigSoundBank.com (CC0)
 - dive_wind.wav contains a reworked sound by Dragon Studio, Pixabay (Pixabay Content License)
+- The official files in release/setup/downloads, unchanged: VISE by letilav0, ViceHook by Ethan Aldrich and
+  VicePeds by FrosttysBots (MIT License), and Leonida Outfitters by SirReborn (free to use, its author asks not
+  to re-upload it, so this private copy is not for sharing). The license texts are inside the zips
+- The small Python in release/setup/python (PSF License, in its LICENSE.txt) and Pillow in it (MIT-CMU License, in
+  Lib/site-packages/pillow-13.0.0.dist-info/licenses)
 
 THE MOD IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. YOU USE IT AT YOUR OWN RISK. THE AUTHOR
 IS NOT LIABLE FOR ANY DAMAGE, LOST SAVES OR OTHER PROBLEMS THAT COME FROM USING IT.

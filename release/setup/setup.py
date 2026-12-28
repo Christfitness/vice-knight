@@ -1,7 +1,8 @@
 """Vice Knight setup: puts the mod, the wardrobe and the suit on this PC. Started by INSTALL.bat.
 
-It finds the game and the runner by itself, downloads what is missing from the official pages (it asks once, and checks
-every file), and saves a copy of each file it replaces in _vice-knight-backup.
+It finds the game and the runner by itself, and saves a copy of each file it replaces in _vice-knight-backup. Everything it
+puts in lies in setup/downloads: the official files, unchanged. It needs no internet. Only if one of them is missing there, it
+asks once and gets it from its official page. Python with Pillow lies in setup/python.
     INSTALL.bat            everything
     INSTALL.bat mod        only the mod
     INSTALL.bat wardrobe   only the wardrobe (Leonida Outfitters, by its own installer)
@@ -23,6 +24,7 @@ TOOL = J(LOCAL, "VicePeds", "vice-knight-importer-1.0.6")  # where this setup ke
 WORK = J(LOCAL, "VicePeds", "installer")                # the importer's own notes, shared with its app
 OURS = J(LOCAL, "Vice Knight")                          # the wardrobe's own installer stays here: its Uninstall.bat is needed to take it off
 LEONIDA, HOOK = "Leonida Outfitters 2.3.3", "ViceHook 0.33.0"
+PACK = J(HERE, "setup", "downloads")                    # the official files, they come with this download
 GIT = "https://github.com/"
 FILES = {  # name: (address, size, sha256)
     "VISE 1.1.0": (GIT + "letilav0/VISE/releases/download/v1.1.0/VISE-Runner-Bundle-1.1.0-windows-x64.zip", 19094736,
@@ -37,6 +39,8 @@ FILES = {  # name: (address, size, sha256)
               "549951d3646dcfb0a84a92f73d7995dc58cfe124fcbcac2d7172ddbda24e6688")}
 WHY = {LEONIDA: "the wardrobe, by SirReborn", HOOK: "loads the wardrobe", "VISE 1.1.0": "runs the mod", "VISE 0.9.10": "one file of it, see the README", "VicePeds Importer 1.0.6": "puts the suit on Jason",
        "Pillow": "the importer needs it"}
+# of the importer only its building tools come with this download, the same files as in the official zip
+TOOLS = ("VicePeds-Importer-1.0.6-tools.zip", "1076727966198a534b694d77489a8db47eede2f4bec95ab4eda5ab68a66fb455")
 LUAU = "56441911c7a28698eeb5b6e52d3d7274ac346a69e27d8b42af2d6a8348f5bc17"  # vise-luau.asi of 0.9.10
 
 
@@ -163,9 +167,19 @@ def find_game(root, quiet=False):
 
 
 # ---------- files ----------
+def packed(name):
+    """Where the file lies in this download, "" when it isn't there. Never used unless its checksum is right."""
+    url, _, want = FILES[name]
+    file, want = TOOLS if name == "VicePeds Importer 1.0.6" else (url.rsplit("/", 1)[1], want)
+    path = J(PACK, file)
+    return path if os.path.isfile(path) and sha(path) == want else ""
+
+
 def fetch(name, folder):
-    """The official file, from the Downloads folder if it is there already. Never used unless its checksum is right."""
+    """The official file: from this download, else from the Downloads folder, else from its page. Never used unless its checksum is right."""
     url, size, want = FILES[name]
+    if packed(name):
+        return packed(name)
     have = J(HOME, "Downloads", url.rsplit("/", 1)[1])
     if os.path.isfile(have) and os.path.getsize(have) == size and sha(have) == want:
         say(f"{name}: already in Downloads.")
@@ -258,6 +272,9 @@ def draws(vise):
 def put_drawing(put):
     """The grapple line is drawn by VISE. Beside frame generation VISE leaves its drawing off, unless another mod asks for it
     or this setting says so."""
+    if not os.path.isfile(J(put.top, "vise.ini")):
+        with open(J(HERE, "setup", "vise.ini"), "rb") as f:
+            put.file("vise.ini", f.read())
     if draws(put.top) in ("off", "safe"):  # safe: somebody chose that by hand
         return
     with open(J(put.top, "vise.ini"), "rb") as f:
@@ -435,7 +452,8 @@ def put_wardrobe(vise, root, game, folder):
 
 # ---------- the suit ----------
 def tool_ready():
-    return os.path.isfile(J(TOOL, "complete.txt"))
+    return all(os.path.isfile(J(TOOL, *n.split("/"))) for n in ("complete.txt", "external/vicerpf/target/release/vicerpf.exe",
+               "build/modloader/Release/vicerpf_mods.dll", "tools/data/names.txt", "tools/data/kits.json", "tools/zdd/install.py"))
 
 
 def put_tool(folder):
@@ -458,7 +476,8 @@ def put_tool(folder):
 
 def importer(root, game, *args):
     """Runs the importer's install.py. True when it did what was asked."""
-    env = {**ENV, "CHARACTERSWAP_WORK": WORK, "CHARACTERSWAP_GAME": game, "CHARACTERSWAP_VODKA": root}
+    env = {**ENV, "CHARACTERSWAP_WORK": WORK, "CHARACTERSWAP_GAME": game, "CHARACTERSWAP_VODKA": root,
+           "PATH": J(HERE, "setup", "python") + os.pathsep + ENV.get("PATH", "")}  # its programs need vcruntime140.dll, it lies there
     os.makedirs(WORK, exist_ok=True)
     os.makedirs(J(root, "mods"), exist_ok=True)
     p = subprocess.Popen([sys.executable, "-X", "utf8", J(TOOL, "tools", "zdd", "install.py"), *args], env=env,
@@ -552,7 +571,7 @@ def main(args):
         raise Stop("This Python is too old. Get a new one from https://www.python.org/downloads/ and run this again.")
     if game_open():
         raise Stop("The game is open. Close it and run INSTALL.bat again. Nothing was changed.")
-    bad = download_problems()
+    bad = [x for x in download_problems() if not x.startswith(("setup/python/", "setup/downloads/"))]  # those two it can get from their pages
     if bad:
         raise Stop("This download isn't whole, so nothing was changed:\n   " + "\n   ".join(bad) + "\n Download the zip again and extract all of it into a new folder.")
     vise, root = find_runner(given)
@@ -571,7 +590,7 @@ def main(args):
     hook = {n: os.path.isfile(J(x, "ViceHook.dll")) for n, x in (("mods", J(root, "mods")), ("vise", vise))}
     need = [n for n, x in (("VISE 1.1.0", mod and whole or dress and not hook["vise"]), ("VISE 0.9.10", mod and luau),
                            (HOOK, dress and not any(hook.values())), (LEONIDA, dress), ("VicePeds Importer 1.0.6", suit and not tool_ready()),
-                           ("Pillow", what in ("", "suit") and pillow_missing())) if x]
+                           ("Pillow", what in ("", "suit") and pillow_missing())) if x and (n == "Pillow" or not packed(n))]
     if need:
         say()
         say("Still needed, from the official pages (GitHub, and pypi.org for Pillow):")
