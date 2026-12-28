@@ -15,8 +15,8 @@ I.set = {
 }
 -- ===== the sounds =====
 -- Each cue plays one of its files, never the same one twice in a row. To put in your own: drop .wav files (16 bit, mono or stereo) into
--- scripts\batman_sounds or a folder in there, and write their names here, without .wav. The folder knight isn't in the download: without it the
--- ones under "spare" are played. volume: 1.0 = as loud as the file, up to 4.
+-- scripts\batman_sounds or a folder in there, and write their names here, without .wav. Without the folder knight the ones under
+-- "spare" are played. volume: 1.0 = as loud as the file, up to 4.
 -- most: how many of its group may sound at once. The one before is faded out quickly then, so that nothing piles up and crackles
 local function many(name, n) local t = {}; for i = 1, n do t[i] = "knight/" .. name .. "_" .. i end; return t end
 I.sounds = {

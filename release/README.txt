@@ -72,7 +72,9 @@ WHAT COMES WITH IT
   mod\scripts\lib\batman_moves.luau  -  his moves for the throw and the grapple shot
   mod\scripts\lib\batman_fight*.luau  -  the fight: 4 files, and batman_fight_credits.txt
   mod\scripts\batman_fight  -  8 small pictures for the hits: burst, glow, ring, dust
-  mod\scripts\batman_sounds  -  13 sounds: grapple, cape wind, dive wind, and 10 for the fight
+  mod\scripts\batman_sounds  -  13 sounds: grapple, cape wind, dive wind, and 10 spare ones
+      for the fight
+  mod\scripts\batman_sounds\knight  -  56 hit sounds for the fight, the ones I play with
   mod\mods\stream\batman_gadgets  -  14 files: the batarang and Bat-Signal models
   setup  -  the installer, VISE's settings and the list of checksums
   setup\loader  -  a small loader I made, so LMB can read the suit's file. Its source is beside it
@@ -248,10 +250,8 @@ IF SOMETHING DOESN'T WORK
   No Bat-Signal at night the first time  -  Its files are new to the game: close the game and
       start it once more
   X makes him jump, not strike  -  Get closer: somebody has to be about 3 meters in front of him
-  The hits sound different than on my main PC  -  My private hit sounds aren't in the download. Copy
-      my folder knight into scripts\batman_sounds and start the game again
-  vise.log says "can't play batman_sounds/knight"  -  That's normal without that folder. The sounds
-      that come with the mod play instead
+  The hits sound thin, or vise.log says "can't play batman_sounds/knight"  -  The folder knight is
+      missing in scripts\batman_sounds. Run INSTALL.bat again
   The suit is there, but no grapple or glide  -  Look for Vice Knight 1.3.0 loaded in vise.log in
       the LMB folder. If it isn't there, see below
 

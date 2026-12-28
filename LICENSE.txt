@@ -17,6 +17,8 @@ These parts are not covered by the rules above and keep their own terms:
 - The fight moves (batman_fight_moves.luau, batman_fight_air.luau) and how the fight plays are based on
   "Batman-Arkham-Combat", Copyright (c) 2021 Mix and Jam, MIT License. The full text is in
   batman_fight_credits.txt. Its animations are from Mixamo (Adobe)
+- The hit sounds in batman_sounds/knight are from Batman: Arkham Knight (Rocksteady Studios / WB Games), taken
+  from the mod "Knight Sounds AO" (Nexus Mods). They are in this private copy only and not for sharing
 - cape_wind.wav is based on "Flag in the wind 2" by Joseph Sardin, BigSoundBank.com (CC0)
 - dive_wind.wav contains a reworked sound by Dragon Studio, Pixabay (Pixabay Content License)
 

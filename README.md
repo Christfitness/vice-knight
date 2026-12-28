@@ -103,7 +103,8 @@ This is the set on my main PC. If something acts up, compare with this first.
 | `mod\scripts\lib\batman_moves.luau` | his moves for the throw and the grapple shot |
 | `mod\scripts\lib\batman_fight*.luau` | the fight: 4 files, and `batman_fight_credits.txt` |
 | `mod\scripts\batman_fight` | 8 small pictures for the hits: burst, glow, ring, dust |
-| `mod\scripts\batman_sounds` | 13 sounds: grapple, cape wind, dive wind, and 10 for the fight |
+| `mod\scripts\batman_sounds` | 13 sounds: grapple, cape wind, dive wind, and 10 spare ones for the fight |
+| `mod\scripts\batman_sounds\knight` | 56 hit sounds for the fight, the ones I play with |
 | `mod\mods\stream\batman_gadgets` | 14 files: the batarang and Bat-Signal models |
 | `setup` | the installer, VISE's settings and the list of checksums |
 | `setup\loader` | a small loader I made, so LMB can read the suit's file. Its source is beside it |
@@ -240,8 +241,7 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | "everything is in except the wardrobe" | You can play. Run INSTALL.bat again to try the wardrobe once more. The reason is in the line that starts with **Wardrobe** |
 | INSTALL.bat shows a question from the wardrobe's installer | Another mod changed the same files. Read what it says and answer, or answer **n** to leave the wardrobe out |
 | X makes him jump, not strike | Get closer: somebody has to be about 3 meters in front of him |
-| The hits sound different than on my main PC | My private hit sounds aren't in the download. Copy my folder `knight` into `scripts\batman_sounds` and start the game again |
-| `vise.log` says "can't play batman_sounds/knight" | That's normal without that folder. The sounds that come with the mod play instead |
+| The hits sound thin, or `vise.log` says "can't play batman_sounds/knight" | The folder `knight` is missing in `scripts\batman_sounds`. Run INSTALL.bat again |
 | The suit is there, but no grapple or glide | Look for `Vice Knight 1.3.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
 
 ### If Windows removes a file
@@ -339,7 +339,8 @@ Thanks to the projects it builds on:
 - **Glide wind:** made from "Flag in the wind 2" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).
 - **Dive wind:** uses "Wind Blowing SFX 01" by Dragon Studio on [Pixabay](https://pixabay.com).
 - **Grapple and dive wind sounds:** my own picks, for this private preview only. The 1.0.0 release has the versions for sharing.
-- **The batarang, the Bat-Signal, the hit sounds, the pictures of the hits and the other animations** were made for this mod.
+- **Hit sounds** in the folder `knight`: from the mod "Knight Sounds AO" on Nexus Mods. They are from Batman: Arkham Knight (Rocksteady Studios / WB Games). For this private copy only.
+- **The batarang, the Bat-Signal, the spare hit sounds, the pictures of the hits and the other animations** were made for this mod.
 - The way the rope pulls and swings was inspired by the "Grapple Swing" mod for Arkham Knight. All code here is new.
 - **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `release/suit/importer-1.0.6` are under its [MIT license](release/suit/importer-1.0.6/LICENSE).
 
@@ -348,7 +349,7 @@ Thanks to the projects it builds on:
 - **My scripts, my sounds, my gadget models and the installer:** Copyright (c) 2026 Christfitness. The full text is in [LICENSE.txt](LICENSE.txt).
 - **The three importer files** in `release/suit/importer-1.0.6`: [MIT license](release/suit/importer-1.0.6/LICENSE), by FrosttysBots, with my changes.
 - **The fight moves** in `batman_fight_moves.luau` and `batman_fight_air.luau`: from Mix and Jam's project, [MIT license](release/mod/scripts/lib/batman_fight_credits.txt).
-- **The Batman suit** and the private sounds: not covered, and not for sharing.
+- **The Batman suit** and the private sounds, also the folder `knight`: not covered, and not for sharing.
 - **Everything the installer downloads** keeps the license of its maker.
 
 ## Legal
