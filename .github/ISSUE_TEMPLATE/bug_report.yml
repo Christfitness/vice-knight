@@ -17,7 +17,7 @@ body:
     id: part
     attributes:
       label: Which part?
-      options: [Install, Suit or cape, Grapple, Glide, Dive, Batarang, Bat-Signal, Sound, Game crash, Something else]
+      options: [Install, Suit or cape, Grapple, Glide, Dive, Batarang, Fight, Bat-Signal, Sound, Game crash, Something else]
     validations:
       required: true
   - type: textarea
@@ -29,7 +29,7 @@ body:
     id: versions
     attributes:
       label: Versions
-      placeholder: Vice Knight 1.2.0, LMB 0.9.1, VISE 1.1.0
+      placeholder: Vice Knight 1.3.0, LMB 0.9.1, VISE 1.1.0
     validations:
       required: true
   - type: input

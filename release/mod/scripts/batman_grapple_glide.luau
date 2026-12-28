@@ -1,6 +1,6 @@
--- Vice Knight 1.2.0 by Christfitness: grapple, glide, dive and batarang - story mode only
--- The moves of his throw and of the grapple shot are in scripts\lib\batman_moves.luau. Without that file he still
--- flies and throws, only his arm stays down.
+-- Vice Knight 1.3.0 by Christfitness: grapple, glide, dive, batarang and the fight - story mode only
+-- The moves of his throw and of the grapple shot are in scripts\lib\batman_moves.luau, the fight is in scripts\lib\batman_fight*.luau.
+-- Without those files he still flies and throws, only his arm stays down and he doesn't fight.
 --
 --   GRAPPLE  G, or double-tap D-pad left
 --            nothing held:       he is hauled in and climbs onto the roof
@@ -18,7 +18,8 @@
 --   BATARANG B, or double-tap D-pad right: on foot, gliding or falling. It goes where the middle of the screen is, or to
 --            somebody close to it; it knocks people down and sticks in walls for a while
 --            END switches a test display on and off: it shows on the screen what each one does and the way it took
---   ON FOOT  the cape swings with his steps. It makes no sound; the wind is only there while he glides
+--   ON FOOT  the cape trails and swings with his steps, folds run down it to the hem; a fall lifts it. It makes no sound;
+--            the wind is only there while he glides
 --   PAGE UP  glide without holding anything: press in the air to start, press again to stop.
 --            On the ground it only shows the glide pose, so you can look at it from all sides
 --   F9       everything off / on
@@ -76,7 +77,8 @@ local CAPE_ARMS = 2.2       -- how strongly the tips follow his hands
 local CAPE_FLEX = 1.0       -- how much the tips bend when he rolls or pulls up (0 = stiff)
 local CAPE_FLAP = 1.0       -- how strongly it flaps in the wind (0 = not at all, 1.5 = wild)
 local CAPE_FLAP_RATE = 1.0  -- how fast it flaps; both also grow with his air speed by themselves
-local CAPE_WALK = 1.0       -- how much it swings while he walks and runs (0 = not at all, 1.5 = a lot)
+local CAPE_WALK = 1.0       -- how much it moves while he walks and runs (0 = not at all, 1.5 = a lot)
+local CAPE_FOLDS = 1.0      -- and how deep the folds in it are then (0 = none, 1.5 = very deep)
 -- falling
 local FALL_DIVE = true      -- true: he also dives, and lands on his feet, when he jumps or falls off something high
                             -- without gliding first. false: such a fall stays the game's own, with its damage
@@ -167,17 +169,20 @@ local function at(x) return { x = x, v = 0.0 } end
 
 -- one place for every game call: false on failure, and each failing call is logged once
 local complained = {}
-local function game(name, sig, ...)
-    local r = table.pack(pcall(N, name, sig, ...))
-    if not r[1] then
+local meter = { now = vise.time and vise.time.clock or os.clock, top = 0.0, name = "", next = 0.0 }
+local function answer(name, start, fine, a, b, c)
+    local took = meter.now() - start
+    if took > meter.top then meter.top, meter.name = took, name end
+    if not fine then
         if not complained[name] then
             complained[name] = true
-            log("call failed: " .. name .. ": " .. string.sub(tostring(r[2]), 1, 120))
+            log("call failed: " .. name .. ": " .. string.sub(tostring(a), 1, 120))
         end
         return nil
     end
-    return r[2], r[3], r[4]
+    return a, b, c
 end
+local function game(name, sig, ...) return answer(name, meter.now(), pcall(N, name, sig, ...)) end
 
 local function shake(ms, strength)
     if RUMBLE and strength > 0 then game("PAD::SET_CONTROL_SHAKE", "i32,i32,i32->", 0, ms, math.floor(strength)) end
@@ -367,6 +372,7 @@ local POSE = {
 -- swings the middle of the hem while he walks; shoulders: how the collarbones and the chest are turned as seen from the
 -- line between his shoulders. Numbers: the arm's bones, where each spare bone sits as
 -- seen from his lower back, how far tip and rear edge travel (glide, dive, landing), and where the wrist is then.
+-- (On foot all five move too: see "the cape on foot".)
 local CAPE = {
     mid = { name = "ph_carriablechest", rest = { 0, 0, 0 }, turn = { 0, 0, 0, 1 } },
     shoulders = {
@@ -449,9 +455,11 @@ for _, side in ipairs({ "l", "r" }) do
     end
 end
 cape_rows[CAPE.mid.name] = { pos = { x = 0.0, y = 0.0, z = 0.0 }, rot = { x = 0.0, y = 0.0, z = 0.0, w = 1.0 } }
--- The cape on foot: how far the hem is moved on the left, in the middle and on the right (metres; x right, y forward, z up)
+-- The cape on foot: how far the hem is moved on the left, in the middle and on the right (metres; x right, y forward, z up).
+-- phase: where he is in his stride (0 = left foot furthest ahead), odd and even: how deep the two waves of folds are now
 local foot = {
-    ok = CAPE_WALK > 0.0, gain = 0.0, time = 0.0, phase = 0.0, vx = 0.0, vy = 0.0, ax = 0.0, ay = 0.0, turn = 0.0, was = nil, bones = nil, look = 0.0, busy = false, told = 0.0, wave = 0.007,
+    ok = CAPE_WALK > 0.0, gain = 0.0, time = 0.0, phase = 0.0, vx = 0.0, vy = 0.0, ax = 0.0, ay = 0.0, turn = 0.0, was = nil, bones = nil, look = 0.0, busy = false, told = 0.0,
+    pace = 0.0, odd = 0.0, even = 0.0, fold = at(0.0), hands = 0.0, up = at(0.0), down = 0.0, apart = nil, apart_v = 0.0, slow = 0.0, free = 1.0, loose = 0.0, drift = 0.0,
     l = { x = at(0.0), y = at(0.0), push = 0.0, out = { 0.0, 0.0, 0.0 } }, m = { x = at(0.0), y = at(0.0), push = 0.0, out = { 0.0, 0.0, 0.0 } }, r = { x = at(0.0), y = at(0.0), push = 0.0, out = { 0.0, 0.0, 0.0 } },
     rows = {}, opt = { weight = 1.0, ttl_ms = 400 },
 }
@@ -480,7 +488,8 @@ end
 local function pose_clear(ped)
     if pose.on and ped then pcall(vise.anim.pose.clear, ped) end
     pose.on, pose.weight, pose.open, pose_show = false, 0.0, 0.0, false
-    foot.gain, foot.was, foot.arm, bat.alone = 0.0, nil, nil, nil
+    foot.gain, foot.was, foot.arm, foot.legs, bat.alone = 0.0, nil, nil, nil, nil
+    for name in pairs(bat.rows) do foot.rows[name] = nil end
 end
 
 -- one bone further down a chain: s = { qx, qy, qz, qw, px, py, pz }
@@ -616,7 +625,7 @@ bat.free = table.create(7, 0.0)
 -- puts a spare bone where the cloth needs it: his lower back's own turn, turned a little more by (ax, ay, az) about the
 -- middle of the hanging cape, and moved by (x, y, z). part: 0 = at rest, 1 = all the way
 CAPE.middle = { 0.0, -0.25, -0.25 }
-local function hang(b, back, joint, x, y, z, part, ax, ay, az, rest_x, rest_y, rest_z)
+local function hang(b, back, joint, x, y, z, part, ax, ay, az, rest_x, rest_y, rest_z, rest_1, rest_2, rest_3)
     local px, py, pz = quat_turn(back[1], back[2], back[3], back[4], b.from[1], b.from[2], b.from[3])
     px, py, pz = px + back[5], py + back[6], pz + back[7]
     local tx, ty, tz, tw = 0.0, 0.0, 0.0, 1.0
@@ -635,11 +644,19 @@ local function hang(b, back, joint, x, y, z, part, ax, ay, az, rest_x, rest_y, r
     qx, qy, qz, qw = quat_mul(cx, cy, cz, cw, qx, qy, qz, qw)
     local row, r, t = cape_rows[b.name], b.rest, b.turn
     if qx * t[1] + qy * t[2] + qz * t[3] + qw * t[4] < 0 then qx, qy, qz, qw = -qx, -qy, -qz, -qw end
-    -- (rest_x..: what is left of the swing of his steps)
+    -- (rest_x..: what is left of the swing of his steps, rest_1..: and of its folds)
     row.pos.x, row.pos.y, row.pos.z = lerp(r[1], px, part) + rest_x, lerp(r[2], py, part) + rest_y, lerp(r[3], pz, part) + rest_z
     qx, qy, qz, qw = lerp(t[1], qx, part), lerp(t[2], qy, part), lerp(t[3], qz, part), lerp(t[4], qw, part)
     local n = 1.0 / math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw)
     row.rot.x, row.rot.y, row.rot.z, row.rot.w = qx * n, qy * n, qz * n, qw * n
+    if rest_1 then foot.turned(row.rot, rest_1, rest_2, rest_3) end
+end
+-- a turn (its axis, as long as the angle) on top of another one
+function foot.turned(rot, x, y, z)
+    local angle = math.sqrt(x * x + y * y + z * z)
+    if angle < 1e-6 then return end
+    local k = math.sin(math.min(angle, 2.9) * 0.5) / angle
+    rot.x, rot.y, rot.z, rot.w = quat_mul(x * k, y * k, z * k, math.cos(math.min(angle, 2.9) * 0.5), rot.x, rot.y, rot.z, rot.w)
 end
 
 -- The flapping of one side, as 12 numbers (see RIPPLE). It goes on from the frame before, so a change of speed never makes
@@ -663,13 +680,17 @@ end
 -- game's own movement, in which these bones are always at rest).
 -- What is left of the swing of his steps when the pose takes over: as seen from the bone (s) it hangs on, which is itself
 -- still on its way from how he walked into the pose
-local function left_over(side, s, part, share)
-    local o, q = foot[side].out, CAPE.shoulders[side]
+local function left_over(i, s, share)
     if foot.gain <= 0.0 then return 0.0, 0.0, 0.0 end
+    local b = foot.five[i]
+    local q = b.q
     local g = q[1] * s[1] + q[2] * s[2] + q[3] * s[3] + q[4] * s[4] < 0 and -1.0 or 1.0
     local x, y, z, w = lerp(q[1], s[1] * g, share), lerp(q[2], s[2] * g, share), lerp(q[3], s[3] * g, share), lerp(q[4], s[4] * g, share)
-    local n, k = 1.0 / math.sqrt(x * x + y * y + z * z + w * w), 1.0 / (part * math.max(share, 0.02))
-    return quat_turn(-x * n, -y * n, -z * n, w * n, o[1] * k, o[2] * k, o[3] * k)
+    local n = 1.0 / math.sqrt(x * x + y * y + z * z + w * w)
+    x, y, z, w = -x * n, -y * n, -z * n, w * n
+    local px, py, pz, r1, r2, r3 = foot.strong(b, 1.0 / math.max(share, 0.02))
+    px, py, pz = quat_turn(x, y, z, w, px, py, pz)
+    return px, py, pz, quat_turn(x, y, z, w, r1, r2, r3)
 end
 local chest, body, arm, joint = table.create(7, 0.0), table.create(7, 0.0), table.create(7, 0.0), table.create(7, 0.0)     -- used again every frame
 local function same(to, from) for i = 1, 7 do to[i] = from[i] end end
@@ -722,12 +743,16 @@ local function cape_step(open, share, d, f, speed, trail, fall, dt)
         -- closed, on the line or thrown: it streams out behind him
         local loose = trail * (1.0 - spread) * CAPE_FLEX
         local r = flap(side, deep, quick)
-        local ox, oy, oz = left_over(side, joint, NEAR, share)
-        hang(c.near, body, joint, tx * near + s * loose * 0.05 / NEAR + r[1], ty * near - loose * 0.14 / NEAR + r[2], tz * near + r[3], part, r[4], r[5], r[6], ox, oy, oz)
-        hang(c.far, body, arm, rx * far + r[7], ry * far - loose * 0.24 / FAR + r[8], rz * far - loose * 0.05 / FAR + r[9], part, r[10], r[11], r[12], 0.0, 0.0, 0.0)
+        local ox, oy, oz, o1, o2, o3 = left_over(side == "l" and 1 or 2, joint, share)
+        hang(c.near, body, joint, tx * near + s * loose * 0.05 / NEAR + r[1], ty * near - loose * 0.14 / NEAR + r[2], tz * near + r[3], part, r[4], r[5], r[6], ox, oy, oz, o1, o2, o3)
+        ox, oy, oz, o1, o2, o3 = left_over(side == "l" and 3 or 4, arm, share)
+        hang(c.far, body, arm, rx * far + r[7], ry * far - loose * 0.24 / FAR + r[8], rz * far - loose * 0.05 / FAR + r[9], part, r[10], r[11], r[12], ox, oy, oz, o1, o2, o3)
     end
     local row = cape_rows[CAPE.mid.name]
-    row.pos.x, row.pos.y, row.pos.z = left_over("m", chest, MID, share)
+    local o1, o2, o3
+    row.pos.x, row.pos.y, row.pos.z, o1, o2, o3 = left_over(5, chest, share)
+    row.rot.x, row.rot.y, row.rot.z, row.rot.w = 0.0, 0.0, 0.0, 1.0
+    if o1 then foot.turned(row.rot, o1, o2, o3) end
 end
 
 -- Only for the log, once: did the cape's bones go where they were sent? Nothing is ever switched off because of it.
@@ -758,16 +783,222 @@ local function cape_look(ped, dt)
 end
 
 -- ===== the cape on foot =====
--- It hangs on three handles (left and right shoulder, chest) and each is a heavy pendulum: it stays behind when he sets off,
--- swings on when he stops, trails when he runs, is carried round in a turn, and his legs push it with every step. All of it
--- comes from how he really moves, so it always fits his pace. Nothing here makes a sound.
-foot.names = { "skel_l_upperarm", "skel_r_upperarm", "skel_spine1", "skel_l_foot", "skel_r_foot" }
-local function foot_out(s, side, x, y, gain)
+-- Two things on top of each other. The whole cloth hangs on three handles (left and right shoulder, chest) and each is a
+-- heavy pendulum: it stays behind when he sets off, swings on when he stops, trails when he runs, is carried round in a turn,
+-- and his legs push it with every step. And the folds: every leg that goes back starts a wave behind it, and that runs down
+-- and out to its corner, so that parts of the hem always move against each other and it gathers and opens. For them all five
+-- bones move and turn. All of it comes from how he really moves, so it always fits his pace. Nothing here makes a sound.
+foot.names = { "skel_l_upperarm", "skel_r_upperarm", "skel_spine1", "skel_l_foot", "skel_r_foot", "skel_l_hand", "skel_l_finger10", "skel_l_finger40", "skel_r_hand", "skel_r_finger10", "skel_r_finger40" }
+-- The folds as numbers: how each bone has to move (metres) and turn (radians) for them: shoulder x, y, z, turn x, y, z; hand the
+-- same; chest. This is the left side, the right one is the mirror image. odd: left and right against each other, once a stride
+-- (for the cosine and the sine of the wave); even: both alike, once a step (cosine, sine), then the standing folds beside his
+-- legs, and the hem bent up behind him. For the chest odd means x, turn y, turn z and even y, z, turn x.
+foot.FOLDS = {
+    odd = {
+        { -0.269, -0.014, -0.002, -0.093, 0.042, 0.153, -0.007, 0.482, 0.002, -0.005, 0.033, -0.066, 0.096, -0.003, -0.705 },
+        { -0.026, 0.313, -0.004, 0.085, -0.006, -0.07, 0.605, -0.076, 0.009, 0.166, -0.032, -0.146, -0.062, 0.041, 0.589 },
+    },
+    even = {
+        { 0.248, 0.16, 0.003, 0.054, -0.016, -0.045, 0.288, -0.145, 0.009, 0.032, -0.033, -0.069, -0.505, -0.02, -0.321 },
+        { 0.182, -0.151, 0.007, -0.002, -0.015, -0.018, -0.543, -0.528, 0.009, -0.102, 0.006, 0.064, 0.268, -0.04, -0.639 },
+        { 0.227, -0.094, 0.027, 0.001, 0.002, 0.051, 0.252, 1.056, -0.004, 0.024, -0.007, -0.043, -0.776, 0.129, -0.007 },
+        { 0, 0.026, 0.026, -0.091, -0.009, 0.015, -0.006, 0.098, 0.028, -0.18, -0.015, 0.033, 0.047, -0.019, -0.56 },
+    },
+}
+-- The five bones: how the bone each one hangs on is turned and where it is (hands: usually), and the point in the cloth it turns
+-- about; all as seen from the middle between his shoulders. far: how far out it goes without getting stiff (its own metres). p, r: where it is moved and how it is turned now, pv, rv: how fast
+foot.five = {
+    { name = CAPE.l.near.name, q = table.clone(CAPE.shoulders.l), usual = CAPE.shoulders.l, far = 1.05, at = { -0.0234, 0.036, -0.0063 }, mid = { -0.375, -0.29, -0.92 } },
+    { name = CAPE.r.near.name, q = table.clone(CAPE.shoulders.r), usual = CAPE.shoulders.r, far = 1.05, at = { 0.0234, 0.036, -0.0063 }, mid = { 0.375, -0.29, -0.92 } },
+    { name = CAPE.l.far.name, q = { 0.0, 0.0, 0.0, 1.0 }, far = 1.6, at = { -0.2479, 0.1545, -0.3153 }, mid = { -0.265, -0.34, -0.945 }, usual = { 0.65387, 0.6207, 0.26442, 0.34245 }, palm = { 0.01219, -0.04189, -0.02509, 0.99873 }, hand = { 0.0, 0.0, 0.0 } },
+    { name = CAPE.r.far.name, q = { 0.0, 0.0, 0.0, 1.0 }, far = 1.6, at = { 0.2315, 0.1838, -0.3052 }, mid = { 0.265, -0.34, -0.945 }, usual = { 0.17836, 0.35643, 0.73275, 0.55156 }, palm = { -0.01219, 0.04189, -0.02509, 0.99873 }, hand = { 0.0, 0.0, 0.0 } },
+    { name = CAPE.mid.name, q = table.clone(CAPE.shoulders.m), usual = CAPE.shoulders.m, far = 3.0, at = { 0.0, 0.0055, 0.0606 }, mid = { 0.0, -0.37, -0.95 } },
+}
+for _, b in ipairs(foot.five) do b.was, b.p, b.r, b.pv, b.rv = table.clone(b.at), { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 } end
+foot.u, foot.o, foot.e = table.create(30, 0.0), table.create(15, 0.0), table.create(15, 0.0)
+-- the folds of this moment, as six numbers for each of the five bones
+function foot.folds(c1, s1, c2, s2, still, bend)
+    local O, E, o, e, u = foot.FOLDS.odd, foot.FOLDS.even, foot.o, foot.e, foot.u
+    local a, b, c, d, f, g = O[1], O[2], E[1], E[2], E[3], E[4]
+    for i = 1, 15 do o[i], e[i] = a[i] * c1 + b[i] * s1, c[i] * c2 + d[i] * s2 + f[i] * still + g[i] * bend end
+    for i = 1, 6 do
+        local m = (i == 1 or i >= 5) and -1.0 or 1.0                                          -- the mirror image
+        u[i], u[i + 6], u[i + 12], u[i + 18] = e[i] + o[i], m * (e[i] - o[i]), e[i + 6] + o[i + 6], m * (e[i + 6] - o[i + 6])
+    end
+    u[25], u[26], u[27], u[28], u[29], u[30] = o[13], e[13], e[14], e[15], o[14], o[15]
+end
+-- how a hand is turned and where it is, from its wrist and two knuckles (x, y, z of each, as seen from between his shoulders)
+function foot.palm(b, h1, h2, h3, a1, a2, a3, c1, c2, c3)
+    local x, y, z = a1 - c1, a2 - c2, a3 - c3
+    local n = math.sqrt(x * x + y * y + z * z)
+    if n < 0.02 or n > 0.09 then return false end
+    x, y, z = x / n, y / n, z / n
+    local u, v, w = (a1 + c1) * 0.5 - h1, (a2 + c2) * 0.5 - h2, (a3 + c3) * 0.5 - h3
+    local k = u * x + v * y + w * z
+    u, v, w = u - k * x, v - k * y, w - k * z
+    n = math.sqrt(u * u + v * v + w * w)
+    if n < 0.008 or n > 0.05 then return false end
+    u, v, w = u / n, v / n, w / n
+    local p, q, r = v * z - w * y, w * x - u * z, u * y - v * x
+    -- three directions -> one turn
+    local t, qx, qy, qz, qw = u + y + r, nil, nil, nil, nil
+    if t > 0.0 then
+        local s = math.sqrt(t + 1.0) * 2.0
+        qx, qy, qz, qw = (z - q) / s, (p - w) / s, (v - x) / s, 0.25 * s
+    elseif u > y and u > r then
+        local s = math.sqrt(math.max(1e-9, 1.0 + u - y - r)) * 2.0
+        qx, qy, qz, qw = 0.25 * s, (x + v) / s, (p + w) / s, (z - q) / s
+    elseif y > r then
+        local s = math.sqrt(math.max(1e-9, 1.0 + y - u - r)) * 2.0
+        qx, qy, qz, qw = (x + v) / s, 0.25 * s, (q + z) / s, (p - w) / s
+    else
+        local s = math.sqrt(math.max(1e-9, 1.0 + r - u - y)) * 2.0
+        qx, qy, qz, qw = (p + w) / s, (q + z) / s, 0.25 * s, (v - x) / s
+    end
+    b.q[1], b.q[2], b.q[3], b.q[4] = quat_mul(qx, qy, qz, qw, b.palm[1], b.palm[2], b.palm[3], b.palm[4])
+    b.hand[1], b.hand[2], b.hand[3] = h1, h2, h3
+    return true
+end
+-- Where his shoulders will be in this picture. What is read is the last one: in a throw he turns so fast that he is already further
+-- round. In a fight they come from its pose as they are: mixed with what was read, the cape was flung up when it started (l.., r..: the shoulders, s..: his back)
+foot.last, foot.spare, foot.link, foot.side = table.create(6, 0.0), table.create(6, 0.0), { x = 0.0, y = 0.0, z = 0.0, w = 1.0 }, table.create(7, 0.0)
+-- his shoulders as the throw holds them, as seen from his back (x right, y ahead, z up). w: how much of it is seen, the rest is how he stands
+function foot.back(into, w)
+    if not foot.upper then foot.upper = {}; for _, name in ipairs(bat.names.foot) do foot.upper[name] = true end end
+    local s, l = foot.side, foot.link
+    for i = 1, 7 do s[i] = i == 4 and 1.0 or 0.0 end
+    local function link(name)
+        local i, row = bat.moves.idle[name] or POSE[name], bat.rows[name]
+        l.x, l.y, l.z, l.w = i[1], i[2], i[3], i[4]
+        if row and w > 0.0 and (foot.upper[name] or bat.walk < 1.0) then local q = row.rot; l.x, l.y, l.z, l.w = between(i[1], i[2], i[3], i[4], q.x, q.y, q.z, q.w, w) end
+        return l
+    end
+    local x, y, z = 0.0, 0.0, 0.0
+    for i, c in ipairs(CAPE.spine) do
+        down_chain(s, c[1], c[2], link(c[1]))
+        if i == 3 then x, y, z = s[5], s[6], s[7] end
+    end
+    local q1, q2, q3, q4, p1, p2, p3 = s[1], s[2], s[3], s[4], s[5], s[6], s[7]
+    for i, side in ipairs({ "l", "r" }) do
+        s[1], s[2], s[3], s[4], s[5], s[6], s[7] = q1, q2, q3, q4, p1, p2, p3
+        local a = CAPE[side].arm
+        down_chain(s, a[1][1], a[1][2], link(a[1][1]))
+        down_chain(s, a[2][1], a[2][2], l)
+        into[i * 3 - 2], into[i * 3 - 1], into[i * 3] = s[5] - x, s[6] - y, s[7] - z
+    end
+end
+function foot.shoulders(ped, bones, fight, h, l1, l2, l3, r1, r2, r3, s1, s2, s3)
+    l1, l2, l3, r1, r2, r3 = l1 - s1, l2 - s2, l3 - s3, r1 - s1, r2 - s2, r3 - s3
+    if fight then foot.thrown = nil
+    else
+        local throws = bat.on == "foot" and bat.time and bat.moves and not bat.no_arm
+        if throws or foot.thrown then                                                         -- the script turns his back itself: by how much more now
+            if throws then throw_arm(bat.rows, false) end
+            local now, before = foot.last, foot.spare
+            if foot.thrown == now then now, before = before, now end
+            foot.back(now, throws and math.max(BARE, bat.w) or 0.0)
+            if not foot.thrown then foot.back(before, 0.0) end
+            local c, d = math.cos(h or 0.0), math.sin(h or 0.0)
+            local x, y = now[1] - before[1], now[2] - before[2]
+            l1, l2, l3 = l1 + x * c - y * d, l2 + x * d + y * c, l3 + now[3] - before[3]
+            x, y = now[4] - before[4], now[5] - before[5]
+            r1, r2, r3 = r1 + x * c - y * d, r2 + x * d + y * c, r3 + now[6] - before[6]
+            foot.thrown = throws and now or nil
+        end
+    end
+    return l1 + s1, l2 + s2, l3 + s3, r1 + s1, r2 + s2, r3 + s3
+end
+-- his shoulders are turned to one side: the bones on them with them (s, c: sine and cosine of half the angle)
+function foot.twist(s, c)
+    for _, i in ipairs({ 1, 2, 5 }) do
+        local b = foot.five[i]
+        local q, u, a, o = b.q, b.usual, b.at, b.was
+        q[1], q[2], q[3], q[4] = quat_mul(0.0, 0.0, s, c, u[1], u[2], u[3], u[4])
+        a[1], a[2], a[3] = quat_turn(0.0, 0.0, s, c, o[1], o[2], o[3])
+    end
+end
+-- one bone: its part of the folds (much: 0..1), and x, y, z of the whole cloth's movement (its own metres)
+function foot.set(i, much, dt, x, y, z)
+    local b, u, k = foot.five[i], foot.u, i * 6 - 6
+    local mx, my, mz, r1, r2, r3 = u[k + 1], u[k + 2], u[k + 3], u[k + 4], u[k + 5], u[k + 6]
+    local at_, mid, p, r = b.at, b.mid, b.p, b.r
+    local angle = math.sqrt(r1 * r1 + r2 * r2 + r3 * r3)
+    local qx, qy, qz, qw = 0.0, 0.0, 0.0, 1.0
+    if angle > 1e-6 then
+        local s = math.sin(angle * 0.5) / angle
+        qx, qy, qz, qw = r1 * s, r2 * s, r3 * s, math.cos(angle * 0.5)
+    end
+    local vx, vy, vz = quat_turn(qx, qy, qz, qw, at_[1] - mid[1], at_[2] - mid[2], at_[3] - mid[3])
+    local h = b.hand or at_
+    vx, vy, vz = (vx + mid[1] + mx - h[1]) * much + (x or 0.0), (vy + mid[2] + my - h[2]) * much + (y or 0.0), (vz + mid[3] + mz - h[3]) * much + (z or 0.0)
+    if b.hand then                                                                            -- a hand swings: the cloth stays where a hand usually is
+        local q, a = b.q, b.usual
+        qx, qy, qz, qw = quat_mul(qx, qy, qz, qw, a[1], a[2], a[3], a[4])
+        qx, qy, qz, qw = quat_mul(qx, qy, qz, qw, -q[1], -q[2], -q[3], q[4])
+        if qw < 0.0 then qx, qy, qz, qw = -qx, -qy, -qz, -qw end
+        local n = math.sqrt(qx * qx + qy * qy + qz * qz)
+        local s = n > 1e-6 and 2.0 * math.atan2(n, qw) / n or 0.0
+        r1, r2, r3 = qx * s, qy * s, qz * s
+    end
+    r1, r2, r3 = r1 * much, r2 * much, r3 * much
+    -- not further than the cloth can bear: the further out, the harder it gets. (In a fight it flies as far as it wants)
+    local far, most = math.sqrt(vx * vx + vy * vy + vz * vz), b.far
+    if far > most then
+        local k = lerp(1.0, (most + 0.45 * most * math.tanh((far - most) / (0.45 * most))) / far, clamp(foot.fold.x, 0.0, 1.0))
+        vx, vy, vz = vx * k, vy * k, vz * k
+    end
+    local pv, rv, k = b.pv, b.rv, 1.0 / dt                                                    -- how fast it goes, for when something else takes the cape
+    pv[1], pv[2], pv[3] = clamp((vx - p[1]) * k, -12.0, 12.0), clamp((vy - p[2]) * k, -12.0, 12.0), clamp((vz - p[3]) * k, -12.0, 12.0)
+    rv[1], rv[2], rv[3] = clamp((r1 - r[1]) * k, -9.0, 9.0), clamp((r2 - r[2]) * k, -9.0, 9.0), clamp((r3 - r[3]) * k, -9.0, 9.0)
+    p[1], p[2], p[3], r[1], r[2], r[3] = vx, vy, vz, r1, r2, r3
+end
+-- Place and turn of a bone, k times as strong. When only a little of what is sent is seen it is sent that much stronger, and it
+-- stays the same. But a turn ends at half a circle: what is missing then is made up by moving it, so that the hem stays there
+function foot.strong(b, k)
+    local p, r = b.p, b.r
+    local p1, p2, p3, r1, r2, r3 = p[1], p[2], p[3], r[1], r[2], r[3]
+    local angle = math.sqrt(r1 * r1 + r2 * r2 + r3 * r3)
+    if angle * k > 2.9 then
+        local less = 2.9 / k
+        local x, y, z = b.mid[1] * 1.25 - b.at[1], b.mid[2] - b.at[2], b.mid[3] - 0.30 - b.at[3]     -- a point at the hem
+        if b.hand then
+            local u, q = b.usual, b.q
+            x, y, z = quat_turn(-u[1], -u[2], -u[3], u[4], x, y, z)
+            x, y, z = quat_turn(q[1], q[2], q[3], q[4], x, y, z)
+        end
+        local s, t = math.sin(angle * 0.5) / angle, math.sin(less * 0.5) / angle
+        local ax, ay, az = quat_turn(r1 * s, r2 * s, r3 * s, math.cos(angle * 0.5), x, y, z)
+        local bx, by, bz = quat_turn(r1 * t, r2 * t, r3 * t, math.cos(less * 0.5), x, y, z)
+        p1, p2, p3 = p1 + ax - bx, p2 + ay - by, p3 + az - bz
+        r1, r2, r3 = r1 * less / angle, r2 * less / angle, r3 * less / angle
+    end
+    return p1 * k, p2 * k, p3 * k, r1 * k, r2 * k, r3 * k
+end
+-- and what is sent for it, with this weight
+function foot.send(weight)
+    for _, b in ipairs(foot.five) do
+        local row, q = cape_rows[b.name], b.q
+        local p1, p2, p3, r1, r2, r3 = foot.strong(b, 1.0 / weight)
+        row.pos.x, row.pos.y, row.pos.z = quat_turn(-q[1], -q[2], -q[3], q[4], p1, p2, p3)
+        row.rot.x, row.rot.y, row.rot.z, row.rot.w = 0.0, 0.0, 0.0, 1.0
+        foot.turned(row.rot, quat_turn(-q[1], -q[2], -q[3], q[4], r1, r2, r3))
+    end
+end
+local function foot_out(s, side, x, y, up, gain)
     local o = s.out
-    x, y = clamp(x * CAPE_WALK, -0.26, 0.26), y * CAPE_WALK
-    if y > 0.0 then y = 0.03 * math.tanh(y / 0.03) elseif y < -0.30 then y = -0.30 - 0.30 * math.tanh((-y - 0.30) / 0.30) end      -- never through his legs
+    x, y = clamp(x * CAPE_WALK, -0.32, 0.32), y * CAPE_WALK
+    local ahead = side == 0 and 0.03 or 0.09                                                  -- never through his legs; the corners hang beside them
+    if y > 0.0 then y = ahead * math.tanh(y / ahead) elseif y < -0.34 then y = -0.34 - 0.24 * math.tanh((-y - 0.34) / 0.24) end
     o[1], o[2] = (x + side * 0.12 * math.max(0.0, -y - 0.05)) * gain, y * gain               -- running, it also spreads a little
-    o[3] = math.min(0.16, (x * x + y * y) * 0.42) * gain                                      -- cloth doesn't get longer: swinging out, it rises
+    o[3] = (math.min(0.22, (x * x + y * y) * 0.42) + up * CAPE_WALK) * gain                   -- cloth doesn't get longer: swinging out, it rises
+end
+-- a bone on its way back to rest: it doesn't stop dead, it goes on the way it was going and dies away
+function foot.fade(b, k, dt)
+    local on = math.exp(-14.0 * dt)
+    for a = 1, 3 do
+        b.p[a], b.r[a] = (b.p[a] + b.pv[a] * dt) * k, (b.r[a] + b.rv[a] * dt) * k
+        b.pv[a], b.rv[a] = b.pv[a] * on, b.rv[a] * on
+    end
 end
 local function foot_fade(dt)                                                                  -- something else has the cape now
     if foot.gain <= 0.0 then return end
@@ -775,17 +1006,24 @@ local function foot_fade(dt)                                                    
     foot.gain = math.max(0.0, foot.gain - dt / 0.30)
     local k = foot.gain / was
     for _, s in ipairs({ foot.l, foot.m, foot.r }) do s.out[1], s.out[2], s.out[3] = s.out[1] * k, s.out[2] * k, s.out[3] * k end
+    for _, b in ipairs(foot.five) do foot.fade(b, k, dt) end
     foot.was = nil
 end
 local function foot_step(ped, px, py, pz, dt)
     foot.now = false
     if not foot.ok or not cape_ok or pose_dead then return end
+    if foot.pause then
+        foot.pause = foot.pause - dt
+        if foot.pause > 0.0 then return end
+        foot.pause = nil
+    end
     if not foot.bones then
-        foot.bones = {}
+        foot.bones, foot.no_hands = {}, nil
         for i, name in ipairs(foot.names) do
             local b = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", ped, vise.joaat(name))
-            if not b or b < 0 then foot.ok = false; log("cape on foot: no " .. name .. " on this character"); return end
+            if (not b or b < 0) and i <= 5 then foot.ok = false; log("cape on foot: no " .. name .. " on this character"); return end
             foot.bones[i] = b
+            if not b or b < 0 then foot.no_hands = true end
         end
     end
     -- things he carries hang on the same bones, and a knocked-out body has its own movement: hands off then
@@ -798,12 +1036,45 @@ local function foot_step(ped, px, py, pz, dt)
         foot.busy = loaded or game("PED::IS_PED_RAGDOLL", "h->b", ped) == true
     end
     local b = foot.bones
-    local lx_, ly_, lz_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[1])
-    local rx_, ry_, rz_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[2])
-    local sx_, sy_, sz_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[3])
-    local ax_, ay_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[4])
-    local bx_, by_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[5])
+    local fight = bat.fight
+    local fights = fight and fight.on and not fight.no
+    local lx_, ly_, lz_, rx_, ry_, rz_, sx_, sy_, sz_, ax_, ay_, bx_, by_
+    if fights then                                                                            -- in a fight he spins and flips: from the pose he is about to have
+        fight.write()
+        lx_, ly_, lz_, rx_, ry_, rz_, sx_, sy_, sz_ = fight.torso()
+        ax_, ay_, bx_, by_ = px, py, px, py
+    else
+        lx_, ly_, lz_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[1])
+        rx_, ry_, rz_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[2])
+        sx_, sy_, sz_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[3])
+        ax_, ay_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[4])
+        bx_, by_ = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[5])
+    end
     if not lx_ or not rx_ or not sx_ or not ax_ or not bx_ then foot_fade(dt); return end
+    local h = fights and fight.heading or not fights and game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped) or nil
+    -- he has turned a little since the last picture, and his bones with him
+    local more = h and foot.head and not fights and wrap(h - foot.head) or 0.0
+    if math.abs(more) > 0.35 then more = 0.0 end
+    local hc, hs = math.cos(more), math.sin(more)
+    foot.head = h
+    if more ~= 0.0 then
+        local x, y = lx_ - sx_, ly_ - sy_
+        lx_, ly_ = sx_ + x * hc - y * hs, sy_ + x * hs + y * hc
+        x, y = rx_ - sx_, ry_ - sy_
+        rx_, ry_ = sx_ + x * hc - y * hs, sy_ + x * hs + y * hc
+    end
+    lx_, ly_, lz_, rx_, ry_, rz_ = foot.shoulders(ped, b, fights and fight or nil, h, lx_, ly_, lz_, rx_, ry_, rz_, sx_, sy_, sz_)
+    local hands = not fights and not bat.time and not foot.no_hands
+    foot.far = foot.far or table.create(18, 0.0)
+    local far = foot.far
+    if hands then
+        for i = 6, 11 do
+            local x, y, z = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[i])
+            if not x then hands = false; break end
+            x, y = x - sx_, y - sy_
+            far[i * 3 - 17], far[i * 3 - 16], far[i * 3 - 15] = x * hc - y * hs, x * hs + y * hc, z - sz_
+        end
+    end
     -- the line between his shoulders: X to his right, Y forward, Z up along his back
     local X1, X2, X3 = rx_ - lx_, ry_ - ly_, rz_ - lz_
     local n = math.sqrt(X1 * X1 + X2 * X2 + X3 * X3)
@@ -813,19 +1084,32 @@ local function foot_step(ped, px, py, pz, dt)
     local Y1, Y2, Y3 = U2 * X3 - U3 * X2, U3 * X1 - U1 * X3, U1 * X2 - U2 * X1
     n = math.sqrt(Y1 * Y1 + Y2 * Y2 + Y3 * Y3)
     local flat = math.sqrt(Y1 * Y1 + Y2 * Y2)
-    if n < 0.02 or flat < n * 0.25 then foot_fade(dt); return end                             -- he lies down or hangs upside down
+    if n < 0.02 or flat < n * 0.25 and not fights then foot_fade(dt); return end              -- he lies down or hangs upside down
     Y1, Y2, Y3 = Y1 / n, Y2 / n, Y3 / n
     local Z1, Z2, Z3 = X2 * Y3 - X3 * Y2, X3 * Y1 - X1 * Y3, X1 * Y2 - X2 * Y1
-    local fx, fy = Y1 * n / flat, Y2 * n / flat
+    local fx, fy = 0.0, 1.0
+    -- the way he goes, not the way his shoulders point: they turn left and right with every step
+    if h then fx, fy = -math.sin(h), math.cos(h) else fx, fy = Y1 * n / flat, Y2 * n / flat end
+    -- and so does the cloth: it hangs along his back, but it doesn't turn with his shoulders. A and B: ahead and right for the cloth
+    local A1, A2, A3, B1, B2, B3 = Y1, Y2, Y3, X1, X2, X3
+    local up = fx * Z1 + fy * Z2
+    n = math.sqrt(1.0 - math.min(1.0, up * up))
+    if n > 0.2 then
+        A1, A2, A3 = (fx - up * Z1) / n, (fy - up * Z2) / n, -up * Z3 / n
+        B1, B2, B3 = A2 * Z3 - A3 * Z2, A3 * Z1 - A1 * Z3, A1 * Z2 - A2 * Z1
+    end
+    local half = math.atan2(X1 * A1 + X2 * A2 + X3 * A3, X1 * B1 + X2 * B2 + X3 * B3) * 0.5
+    foot.twist(math.sin(half), math.cos(half))
     local rx, ry = fy, -fx
 
     foot.time = foot.time + dt
     local facing = math.atan2(-fx, fy)
     if not foot.was then
         foot.was, foot.vx, foot.vy, foot.ax, foot.ay, foot.turn = facing, rvx, rvy, 0.0, 0.0, 0.0
+        foot.odd, foot.even, foot.fold, foot.hands, foot.up, foot.down, foot.apart = 0.0, 0.0, at(0.0), 0.0, at(0.0), 0.0, nil
         for _, s in ipairs({ foot.l, foot.m, foot.r }) do s.x, s.y = at(0.0), at(0.0) end
     end
-    foot.gain = clamp(foot.gain + (foot.leave and -dt / 0.25 or foot.busy and -dt / 0.15 or dt / 0.6), 0.0, 1.0)
+    foot.gain = clamp(foot.gain + (foot.leave and -dt / 0.25 or foot.busy and -dt / 0.27 or dt / 0.6), 0.0, 1.0)
     if foot.gain <= 0.0 then
         if pose.on then pcall(vise.anim.pose.clear, ped); pose.on = false end
         foot.was = nil
@@ -840,53 +1124,127 @@ local function foot_step(ped, px, py, pz, dt)
     if v > 14.0 then v = 14.0 end                                                             -- standing on something that drives
     local ahead, aside = rvx * fx + rvy * fy, rvx * rx + rvy * ry
     local part = v > 0.1 and 1.0 / math.max(v, 0.1) or 0.0
-    local trail = 0.58 * v * v / (v * v + 17.0)
+    local trail = 0.50 * v * v / (v * v + 4.5)
     local ty, tx = -trail * clamp(ahead * part, -0.2, 1.0), -trail * 0.55 * clamp(aside * part, -1.0, 1.0)
     -- his legs: the one that is behind him pushes its side of the cape back
     local back_l, back_r = clamp(-((ax_ - px) * fx + (ay_ - py) * fy) - 0.12, 0.0, 0.6), clamp(-((bx_ - px) * fx + (by_ - py) * fy) - 0.12, 0.0, 0.6)
-    local step = back_l - back_r
-    local move = math.min(1.0, v / 1.2)
-    -- a slow breath of air when he stands, waves that run across it when he is fast
-    foot.phase = (foot.phase + 2 * math.pi * (0.30 + 0.17 * v) * dt) % (2 * math.pi)
-    foot.wave = foot.wave + (0.007 + 0.040 * math.min(1.0, v / 6.5) ^ 1.5 - foot.wave) * e
-    local wave, soft = foot.wave, 1.0 - math.exp(-14.0 * dt)
-    local air = 0.010 * math.sin(foot.time * 0.9) + 0.006 * math.sin(foot.time * 2.1 + 1.0)
-    local fall = clamp(-rvz - 1.0, 0.0, 5.0) * 0.03                                           -- a jump lifts it on the way down
-    local pull_y, pull_x = -(foot.ax * fx + foot.ay * fy) * 0.55, -(foot.ax * rx + foot.ay * ry) * 0.40
-    local swing_x = tx - foot.turn * 0.055 + step * 0.15 * move + air
+    local move = v * v / (v * v + 0.8)                                                        -- from standing to walking, without a step in it
+    local fast = math.min(1.0, v / 7.0)
+    -- where he is in his stride: a clock with about his pace, and his real feet put it right. It runs on a little when he stops
+    local two = 2.0 * math.pi
+    local apart = (ax_ - bx_) * fx + (ay_ - by_) * fy                                         -- how far the left foot is ahead of the right one
+    foot.apart_v = foot.apart and foot.apart_v + ((apart - foot.apart) / dt - foot.apart_v) * (1.0 - math.exp(-25.0 * dt)) or 0.0
+    foot.apart = apart
+    local usual = two * (0.80 + 0.14 * v)
+    local cx, cy = apart, -foot.apart_v / (usual + foot.pace)
+    foot.phase = (foot.phase + (usual + foot.pace) * dt) % two
+    local sure = fights and 0.0 or clamp((math.sqrt(cx * cx + cy * cy) - 0.10) / 0.25, 0.0, 1.0) * move
+    if sure > 0.0 then
+        local off = wrap(math.atan2(cy, cx) - foot.phase)
+        foot.phase = (foot.phase + off * (1.0 - math.exp(-7.0 * sure * dt))) % two
+        foot.pace = clamp(foot.pace + off * 5.0 * sure * dt, -0.4 * usual, 0.5 * usual)
+    end
+    foot.pace = foot.pace * math.exp(-0.8 * dt)
+    local soft, gain = 1.0 - math.exp(-14.0 * dt), smooth(foot.gain)
+    -- up and down: falling, the air lifts it; he goes up, it is pressed to him; his feet are down, it settles and swings past
+    bounce(foot.up, clamp((-rvz - 0.8) / 8.0, 0.0, 1.0), 7.5, 0.42, dt)
+    foot.up.x = clamp(foot.up.x, -0.35, 1.2)
+    foot.down = foot.down + (clamp((rvz - 0.8) / 4.0, 0.0, 1.0) - foot.down) * e
+    local lift, settle = math.max(0.0, foot.up.x), math.max(0.0, -foot.up.x)
+    -- backwards or sideways the cloth lies against him and has no room for them
+    foot.free = foot.free + (clamp(ahead * part + 1.0 - move, 0.0, 1.0) - foot.free) * (1.0 - math.exp(-4.0 * dt))
+    -- how deep the folds are: they come with his pace, and die away slowly when he stops
+    local deep = CAPE_WALK * CAPE_FOLDS * (0.45 + 0.55 * foot.free)
+    -- at a walk there is time for more: deeper folds, a softer hem, and a slow sway of its own that never keeps step with him. Gone at a run
+    local low = 1.0 - smooth((v - 3.2) / 1.8)
+    local stroll, calm = low * move * (1.0 - math.min(1.0, 2.0 * lift)), low * (1.0 - move)
+    foot.loose = foot.loose + (stroll - foot.loose) * (1.0 - math.exp(-(stroll > foot.loose and 2.5 or 0.9 + 9.0 * (1.0 - low)) * dt))
+    local loose = foot.loose
+    local jog = smooth((v - 2.6) / 1.2) * (1.0 - smooth((v - 4.4) / 1.0))                     -- jogging, his heel comes up into the corner: more room there
+    local want = 1.75 * move + 0.10 * fast + 0.25 * lift
+    foot.odd = foot.odd + (want - foot.odd) * (1.0 - math.exp(-(want > foot.odd and 5.0 or 2.2) * dt))
+    want = 1.35 * move + 0.35 * fast + 0.55 * lift + 1.2 * settle + 0.30 * loose
+    foot.even = foot.even + (want - foot.even) * (1.0 - math.exp(-(want > foot.even and 5.0 or 2.2) * dt))
+    follow(foot.fold, fights and 0.0 or 1.0, fights and 20.0 or 8.0, dt)
+    -- standing it breathes
+    foot.slow = (foot.slow + (0.85 + 1.6 * lift) * dt) % (20.0 * math.pi)
+    foot.drift = (foot.drift + 2.35 * dt) % (20.0 * math.pi)
+    local t, w1, w2 = foot.time, foot.slow, foot.drift
+    local air = 0.010 * math.sin(t * 0.9) + 0.006 * math.sin(t * 2.1 + 1.0)
+    local c1, s1, c2, s2 = math.cos(foot.phase), math.sin(foot.phase), math.cos(2.0 * foot.phase), math.sin(2.0 * foot.phase)
+    local k = deep * clamp(foot.fold.x, 0.0, 1.0)
+    local own, breath = 0.45 * loose, 0.09 * calm
+    foot.folds(k * (foot.odd * c1 + (0.17 + breath) * math.cos(w1) + own * math.cos(w2)), k * (foot.odd * s1 + (0.17 + breath) * math.sin(w1) + own * math.sin(w2)),
+        k * (foot.even * c2 + (0.15 + breath) * math.cos(w1 * 1.7 + 1.0) + 0.7 * own * math.cos(w2 * 1.4)), k * (foot.even * s2 + (0.15 + breath) * math.sin(w1 * 1.7 + 1.0) + 0.7 * own * math.sin(w2 * 1.4)),
+        k * (0.35 + 0.30 * foot.odd + (0.16 + breath) * math.sin(t * 0.8) + 0.08 * math.sin(t * 1.9 + 1.0) + 0.25 * foot.even * (s2 * 0.8 + c2 * 0.6) + 0.45 * loose * math.sin(foot.phase + 0.6)),
+        k * (0.30 * foot.even + 0.35 * fast + 0.30 * foot.odd * c2))
+    local pull_y, pull_x = -(foot.ax * fx + foot.ay * fy) * (0.55 + 0.20 * loose), -(foot.ax * rx + foot.ay * ry) * (0.40 + 0.15 * loose)
     for i, s in ipairs({ foot.l, foot.m, foot.r }) do
         s.push = s.push + ((i == 1 and back_l or i == 3 and back_r or (back_l + back_r) * 0.5) * move - s.push) * soft
-        local push = s.push
+        local push, side = s.push, i - 2
         s.y.v, s.x.v = s.y.v + pull_y * dt, s.x.v + pull_x * dt
-        bounce(s.y, ty - push * 0.24 - fall, 6.4 - 0.5 * (i % 2), 0.30, dt)
-        bounce(s.x, swing_x, 5.3, 0.27, dt)
+        local own_x, own_y = 0.065 * math.sin(t * 1.45 - 0.35 * side) + 0.030 * math.sin(t * 2.33 + 1.0 - 0.5 * side), 0.040 * (math.sin(t * 1.13 + 2.0 + 0.8 * side) - 1.0)
+        bounce(s.y, ty - push * 0.24 + own_y * loose, 6.4 - 0.5 * (i % 2), 0.30 - 0.08 * loose, dt)
+        -- it swings to the side of the leg that goes back, one side a little after the other
+        bounce(s.x, tx - foot.turn * (0.055 + 0.025 * loose) - (0.085 - 0.03 * fast) * move * math.cos(foot.phase + 0.70 * side) - 0.085 * loose * math.cos(foot.phase + 0.70 * side - 1.2) + air * (1.0 + 0.5 * calm) + own_x * loose, 5.3, 0.27 - 0.07 * loose, dt)
         s.y.x, s.x.x = clamp(s.y.x, -0.8, 0.12), clamp(s.x.x, -0.4, 0.4)
-        foot_out(s, i - 2, s.x.x + wave * 0.5 * math.sin(foot.phase * 1.0 - i * 1.3), s.y.x - push * 0.10 + wave * math.sin(foot.phase - i * 1.7) - wave * 0.5, foot.gain)
+        foot_out(s, side, s.x.x + side * (0.13 * lift + 0.10 * settle), s.y.x - push * (0.20 + 0.22 * loose + 0.26 * jog) - 0.10 * lift - 0.10 * settle + 0.04 * foot.down, (side == 0 and 0.36 or 0.30) * lift - 0.07 * foot.down, gain)
     end
-    -- from there to what the three bones have to be told
-    for i, side in ipairs({ "l", "m", "r" }) do
-        local s = foot[side]
-        local o, k = s.out, 1.0 / (i == 2 and MID or NEAR)
-        local wx, wy, wz = (rx * o[1] + fx * o[2]) * k, (ry * o[1] + fy * o[2]) * k, o[3] * k
-        local q = CAPE.shoulders[side]
-        local name = i == 2 and CAPE.mid.name or CAPE[side].near.name
-        local row, rest = cape_rows[name], i == 2 and CAPE.mid or CAPE[side].near
-        local x, y, z = quat_turn(-q[1], -q[2], -q[3], q[4], wx * X1 + wy * X2 + wz * X3, wx * Y1 + wy * Y2 + wz * Y3, wx * Z1 + wy * Z2 + wz * Z3)
-        row.pos.x, row.pos.y, row.pos.z = rest.rest[1] + x, rest.rest[2] + y, rest.rest[3] + z
-        row.rot.x, row.rot.y, row.rot.z, row.rot.w = rest.turn[1], rest.turn[2], rest.turn[3], rest.turn[4]
-        foot.rows[name] = row
+    if fights then
+        local hems = fight.hem(dt, (lx_ + rx_) * 0.5, (ly_ + ry_) * 0.5, (lz_ + rz_) * 0.5, X1, X2, X3, Y1, Y2, Y3, Z1, Z2, Z3, foot.fell or { foot.l.out, foot.m.out, foot.r.out })
+        foot.fell = foot.fell or { { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 }, { 0.0, 0.0, 0.0 } }
+        local k = fight.out and fight.w or 1.0                                                -- and back to how it hangs when he walks
+        for i, s in ipairs({ foot.l, foot.m, foot.r }) do
+            for a = 1, 3 do
+                s.out[a] = s.out[a] + (hems[i][a] * gain - s.out[a]) * k
+                foot.fell[i][a] = s.out[a]
+            end
+        end
+    else foot.fell = nil end
+    -- from there to what the five bones have to be told
+    for i, s in ipairs({ foot.l, foot.r, 0, 0, foot.m }) do
+        if s ~= 0 then
+            local o, k = s.out, 1.0 / (i == 5 and MID or NEAR)
+            local wx, wy, wz = (rx * o[1] + fx * o[2]) * k, (ry * o[1] + fy * o[2]) * k, o[3] * k
+            foot.set(i, gain, dt, wx * B1 + wy * B2 + wz * B3, wx * A1 + wy * A2 + wz * A3, wx * Z1 + wy * Z2 + wz * Z3)
+            foot.rows[foot.five[i].name] = cape_rows[foot.five[i].name]
+        end
+    end
+    -- the two on his hands, while his arms swing quietly. When he throws or fights they go back to rest, from where they are on the hand
+    local before = foot.hands
+    foot.hands = clamp(foot.hands + (hands and dt / 0.40 or -dt / 0.20), 0.0, 1.0)
+    if hands then
+        local c1_, c2_, c3_ = (lx_ + rx_) * 0.5 - sx_, (ly_ + ry_) * 0.5 - sy_, (lz_ + rz_) * 0.5 - sz_
+        for i = 1, 16, 3 do
+            local x, y, z = far[i] - c1_, far[i + 1] - c2_, far[i + 2] - c3_
+            far[i], far[i + 1], far[i + 2] = x * B1 + y * B2 + z * B3, x * A1 + y * A2 + z * A3, x * Z1 + y * Z2 + z * Z3
+        end
+        for i = 3, 4 do
+            local bone, j = foot.five[i], i * 9 - 26
+            if foot.palm(bone, far[j], far[j + 1], far[j + 2], far[j + 3], far[j + 4], far[j + 5], far[j + 6], far[j + 7], far[j + 8]) then
+                foot.set(i, gain * smooth(foot.hands), dt)
+                foot.rows[bone.name] = cape_rows[bone.name]
+            end
+        end
+    elseif before > 0.0 then
+        foot.fade(foot.five[3], foot.hands / before, dt)
+        foot.fade(foot.five[4], foot.hands / before, dt)
     end
     -- the arm that throws goes with it. There is one weight for all of it: the cape is sent so much further that it stays the same
     foot.opt.weight = 1.0
-    if bat.on == "foot" and bat.time and bat.moves and not bat.no_arm then
-        local w = math.max(BARE, bat.w)
-        foot.opt.weight = w
-        for i, side in ipairs({ "l", "m", "r" }) do
-            local rest = i == 2 and CAPE.mid or CAPE[side].near
-            local p = cape_rows[rest.name].pos
-            p.x, p.y, p.z = rest.rest[1] + (p.x - rest.rest[1]) / w, rest.rest[2] + (p.y - rest.rest[2]) / w, rest.rest[3] + (p.z - rest.rest[3]) / w
+    if foot.fights and not (fight and fight.on) then
+        foot.fights = nil
+        for name in pairs(fight.rows) do foot.rows[name] = nil end
+        pcall(vise.anim.pose.clear, ped)
+    end
+    if fight and fight.on and not fight.no then
+        foot.opt.weight = math.max(BARE, fight.w)
+        if not foot.fights then
+            foot.fights = true
+            for name, row in pairs(fight.rows) do foot.rows[name] = row end
         end
-        throw_arm(bat.rows, false)
+    elseif bat.on == "foot" and bat.time and bat.moves and not bat.no_arm then
+        foot.opt.weight = math.max(BARE, bat.w)
         if not foot.arm then
             foot.arm = true
             for _, name in ipairs(bat.names.foot) do foot.rows[name] = bat.rows[name] end
@@ -903,16 +1261,31 @@ local function foot_step(ped, px, py, pz, dt)
         for name in pairs(bat.rows) do foot.rows[name] = nil end
         pcall(vise.anim.pose.clear, ped)
     end
+    foot.send(foot.opt.weight)
     local fine, done, why = pcall(vise.anim.pose.set_many, ped, foot.rows, foot.opt)
+    if (not fine or done == false) and foot.fights then
+        fight.no, fight.retry, foot.fights = true, fight.now + 1.0, nil
+        for name in pairs(fight.rows) do foot.rows[name] = nil end
+        log("fight: his body can't be moved, " .. string.sub(tostring(fine and why or done), 1, 100))
+        return
+    end
     if (not fine or done == false) and foot.arm then                                          -- this character's arm has other bones: then only the cape
         bat.no_arm = true
         log("batarang: his arm can't be moved, " .. string.sub(tostring(fine and why or done), 1, 100))
         return
     end
+    if fine and done == false and why == "bone_not_found" and not foot.no_hands then             -- without the two on his hands, then
+        foot.no_hands, foot.hands = true, 0.0
+        foot.rows[CAPE.l.far.name], foot.rows[CAPE.r.far.name] = nil, nil
+        log("cape on foot: this character has no spare bones on his hands")
+        return
+    end
     if not fine or done == false then
-        foot.ok = false
+        foot.tries, foot.pause, foot.gain, foot.was = (foot.tries or 0) + 1, 2.0, 0.0, nil
+        if foot.tries >= 5 then foot.ok = false end
         for _, s in ipairs({ foot.l, foot.m, foot.r }) do s.out[1], s.out[2], s.out[3] = 0.0, 0.0, 0.0 end
-        log("cape on foot: off, " .. string.sub(tostring(fine and why or done), 1, 120))
+        for _, b in ipairs(foot.five) do for a = 1, 3 do b.p[a], b.r[a], b.pv[a], b.rv[a] = 0.0, 0.0, 0.0, 0.0 end end
+        log("cape on foot: " .. (foot.ok and "off for 2 s, " or "off, ") .. string.sub(tostring(fine and why or done), 1, 120))
         return
     end
     pose.on, foot.now = true, true
@@ -924,7 +1297,8 @@ local function foot_step(ped, px, py, pz, dt)
             local cx, cy, cz = bone_at(ped, CAPE.mid.name)
             local gx, gy, gz = bone_at(ped, "skel_spine6")
             local p = cape_rows[CAPE.mid.name].pos
-            log(string.format("cape on foot at %.1f m/s: hem %.0f cm back, middle bone %s", v, -foot.m.out[2] * 100,
+            log(string.format("cape on foot at %.1f m/s: hem %.0f cm back, folds %.2f and %.2f, his pace off by %.0f %%, hands %s, middle bone %s", v, -foot.m.out[2] * 100, foot.odd, foot.even,
+                100.0 * foot.pace / usual, foot.no_hands and "not found" or foot.hands > 0.0 and "in" or "out",
                 cx and gx and string.format("%.2f m out, sent %.2f", math.sqrt((cx - gx) ^ 2 + (cy - gy) ^ 2 + (cz - gz) ^ 2), math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)) or "not found"))
         end
     end
@@ -943,6 +1317,21 @@ function bat.solo(ped)
         if fine and done ~= false then pose.on, bat.alone = true, true else bat.no_arm = true end
     elseif bat.alone then
         bat.alone = nil
+        if not foot.now then pcall(vise.anim.pose.clear, ped); pose.on = false end
+    end
+end
+
+-- the same for a strike: he lies across, carries something, or this character's cape can't be moved
+function bat.fight_solo(ped)
+    local fight = bat.fight
+    if not fight or pose_dead then return end
+    if fight.on and not foot.now and not fight.no then
+        fight.write()
+        bat.opt.weight = math.max(BARE, fight.w)
+        local fine, done = pcall(vise.anim.pose.set_many, ped, fight.rows, bat.opt)
+        if fine and done ~= false then pose.on, fight.alone = true, true else fight.no, fight.retry = true, fight.now + 1.0; log("fight: his body can't be moved, " .. string.sub(tostring(done), 1, 100)) end
+    elseif fight.alone and not fight.on then
+        fight.alone = nil
         if not foot.now then pcall(vise.anim.pose.clear, ped); pose.on = false end
     end
 end
@@ -1131,12 +1520,19 @@ local function pose_step(ped, dt, want)
         if not want then return end
         if pose.on and foot.gain > 0.0 then pose.weight = BARE end          -- it takes over the cape in mid-swing
         pose.from = nil
-        if foot.arm and bat.w > 0.3 then                                    -- and the arm in the middle of a throw
+        if foot.arm and bat.w > 0.3 or foot.fights and bat.fight.shown_w > 0.3 then      -- and the arm in the middle of a throw, or all of him in a strike
             pose.weight, pose.from, pose.over = 0.66, {}, 0.0
             for name in pairs(POSE) do                                      -- what the throw doesn't move is taken as standing
                 local row, i = foot.rows[name], bat.moves.idle[name]
                 local r = row and row.rot
                 pose.from[name] = r and { r.x, r.y, r.z, r.w } or { i[1], i[2], i[3], i[4] }
+            end
+        end
+        if foot.fights then
+            foot.fights = nil
+            for name in pairs(bat.fight.rows) do
+                foot.rows[name] = nil
+                if not POSE[name] then pcall(vise.anim.pose.clear, ped, name) end
             end
         end
         pose.hurry = nil
@@ -1462,6 +1858,81 @@ local function stick()
     return x, y
 end
 
+-- ===== which way he looks =====
+-- Always the way he flies. But that way can jump: thrown back off a wall, off a swing to the side, the cape opened in a fall
+-- straight down. His body doesn't jump with it, it comes round in less than half a second. pose.yaw: how he was turned last,
+-- pose.round: how far he still has to come round
+function pose.come(h)                    -- from now on he flies this way: the degrees he has to come round, for the log ("" = none)
+    local was = pose.yaw
+    if mode == "idle" then was, pose.round = last_ped and game("ENTITY::GET_ENTITY_HEADING", "h->f32", last_ped) or nil, nil; pose.yaw = was end
+    local d = was and wrap(was - h) or 0.0
+    if not pose.round and math.abs(d) < 0.3 then return "" end
+    pose.round = { x = d, v = pose.round and pose.round.v or 0.0 }
+    return math.abs(d) < 0.3 and "" or string.format(", turns round by %.0f", math.abs(math.deg(d)))
+end
+function pose.face(ped, h, dt, line)     -- line: on the rope he turns as fast as the rope wants
+    local o = pose.round
+    if not line and pose.yaw then        -- his way is bent faster than anybody can turn: the same
+        local d = wrap(h + (o and o.x or 0.0) - pose.yaw)
+        if math.abs(d) > math.max(0.3, 9.0 * dt) then
+            o = { x = wrap(pose.yaw - h), v = o and o.v or 0.0 }
+            pose.round, pose.bent = o, d
+        end
+    end
+    if o then
+        h = wrap(h + follow(o, 0.0, 11.0, dt))
+        if math.abs(o.x) < 0.004 and math.abs(o.v) < 0.05 then pose.round = nil end
+    end
+    pose.yaw = h
+    face(ped, h)
+end
+-- One line in the log for every glide or throw (f) in which something is wrong: the game has turned him or lets him go limp, his
+-- body isn't where it was sent, or the stick is held to one side and his way doesn't turn
+function pose.watch(ped, f, rx, dt, wall)
+    if f.told and f.faced then return end
+    local why = pose.bent and string.format("his way was bent by %.0f in one frame", math.abs(math.deg(pose.bent))) or nil
+    local yaw = pose.yaw
+    pose.bent = nil
+    if yaw and not f.told and f.time > 0.05 then
+        local h = not pose.round and game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped)
+        local off = h and math.abs(math.deg(wrap(h - yaw))) or 0.0
+        f.off_ = off > 10.0 and (f.off_ or 0) + 1 or 0
+        if not why and f.off_ > 2 then why = string.format("the game has turned him by %.0f", off) end
+        local b = foot.bones
+        if not why and b and pose.weight >= 1.0 then       -- from shoulder to shoulder: across the way he looks
+            local ax, ay = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[1])
+            local bx, by = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, b[2])
+            if ax and bx and (bx - ax) ^ 2 + (by - ay) ^ 2 > 0.02 then
+                off = math.abs(math.deg(wrap(math.atan2(by - ay, bx - ax) - yaw)))
+                f.odd = off > 75.0 and (f.odd or 0) + 1 or 0
+                if f.odd > 1 then why = string.format("his body is turned %.0f from where it was sent", off) end
+            end
+        end
+        if not why and game("PED::IS_PED_RAGDOLL", "h->b", ped) == true then why = "the game lets him go limp"; renew = 0.0 end
+    end
+    local side = math.abs(rx) > 0.6 and (rx > 0 and 1.0 or -1.0) or 0.0
+    local way = math.atan2(-rvx, rvy)
+    if f.side_ ~= side then f.side_, f.push_, f.way_ = side, 0.0, nil end
+    f.push_ = (f.push_ or 0.0) + dt
+    if side ~= 0.0 and f.push_ > 0.6 then                  -- by then a turn to the other side is over
+        if not f.way_ then f.way_, f.wall_ = way, false end
+        f.wall_ = f.wall_ or wall
+    end
+    local cam, face_ = nil, nil                            -- face_: not a mistake, so it has a line of its own
+    if not why and f.way_ and f.push_ > 1.0 then           -- 0.4 s of it is 30 degrees
+        local got = -math.deg(wrap(way - f.way_)) * side
+        cam = camera()
+        if got < 6.0 then why = string.format("stick to the side, but his way turns by %.0f%s", got, f.wall_ and ", a wall is close" or "")
+        elseif not f.faced and cam and yaw and math.cos(cam.heading - yaw) < -0.5 then face_ = "he is steered while the camera looks at his face, so in the picture left is right" end
+        f.push_, f.way_ = 0.6, nil
+    end
+    if f.told then why = nil end
+    if why then f.told = true elseif face_ then f.faced, why = true, face_ else return end
+    cam = cam or camera()
+    log(string.format("%s, %.1f s in, %.1f s after the grapple: %s. Looks %.0f, flies %.0f, camera %.0f, lean %.0f, stick %.1f, %.0f ms", mode, f.time, math.min(99.0, meter.now() - (pose.hooked or -99.0)),
+        why, math.deg(yaw or 0.0), math.deg(way), cam and math.deg(cam.heading) or 0.0, pose.bank.x, rx, dt * 1000.0))
+end
+
 -- ===== glide: a simple glider. Diving turns height into speed, pulling up turns it back =====
 local function start_glide(ped, cam, vx, vy, vz, from, steep)
     -- it goes on exactly the way he is moving, so opening the cape is never a jolt: at most START_CLIMB upwards, never faster
@@ -1476,13 +1947,14 @@ local function start_glide(ped, cam, vx, vy, vz, from, steep)
     glide = {
         v = clamp(v, 5.0, GLIDE_MAX), low = clamp(v, 5.0, 11.0),
         angle = at(math.max(angle, -math.rad(78))), turn = at(0.0), sx = at(0.0), sy = at(0.0),
-        heading = flat > 3.0 and math.atan2(-vx, vy) or cam and cam.heading or 0.0,
+        heading = (flat > 3.0 or throw and throw.wall and throw.time < 1.5 and flat > 0.5) and math.atan2(-vx, vy) or cam and cam.heading or 0.0,
         from = { vx, vy, vz }, time = 0.0, report = 0.0, slow = 0.0, carry = 0.0, coords = carry_known, wall = 0.0,
     }
     if glide.coords then glide.carry = 1.0 end
+    local round = pose.come(glide.heading)
     mode, zip, throw = "glide", nil, nil
     pose_show = false
-    log(string.format("glide from %s at %.0f m/s, path %.0f degrees", from, v, math.deg(glide.angle.x)))
+    log(string.format("glide from %s at %.0f m/s, path %.0f degrees%s", from, v, math.deg(glide.angle.x), round))
 end
 
 -- something in the way: how hard to turn and to which side (right is positive), or "hit"
@@ -1504,6 +1976,14 @@ local function dodge(ped, px, py, pz, g, flat, sink, cam)
         if into > 0.96 then along = 0.0 end
     else
         along = 0.0
+    end
+    if into > 0.9 and math.abs(g.sx.x) > 0.5 then                    -- nearly square on and he steers: that side, if there is room
+        local s = g.sx.x > 0 and 1.0 or -1.0
+        if g.side ~= s and dist > 1.5 + flat * 0.4 then
+            local a = g.heading - s * 0.9
+            local _, _, _, d = raycast(ped, px, py, pz, px - math.sin(a) * reach, py + math.cos(a) * reach, pz)
+            if not d or d > reach * 0.6 then along = s end
+        elseif g.side == s then along = s end
     end
     if along == 0.0 then                                             -- square on: the side with more room
         if not g.side then
@@ -1627,7 +2107,8 @@ local function glide_step(ped, cam, px, py, pz, height, ground, dt)
     g.out = { vx, vy, vz }
     local load = clamp(g.angle.v * g.v / G + math.abs(g.turn.x) * flat / G * 0.5, -1.0, 2.0)
     pose_step(ped, dt, { angle = math.atan2(sink, math.max(flat, 1.0)), turn = g.turn.x, height = height, speed = g.v, load = load })
-    face(ped, g.heading)
+    pose.watch(ped, g, rx, dt, push ~= nil)
+    pose.face(ped, g.heading, dt)
     status = string.format("GLIDE  %d km/h", math.floor(g.v * 3.6 + 0.5))
     g.report = g.report + dt
     if g.report > 2.0 then
@@ -1733,7 +2214,8 @@ local function fire(ped, px, py, pz)
         wx = l > 0.3 and nux / l or -dx, wy = l > 0.3 and nuy / l or -dy,
     }
     bat.try(bat.quick, ped)
-    if mode == "glide" and glide then zip.heading = glide.heading end
+    if mode == "glide" and glide then zip.heading = pose.round and pose.yaw or glide.heading end
+    pose.round = nil
     mode, glide, throw, status = "zip", nil, nil, nil
     say("Grapple  -  hold X / SPACE: boost")
     log(string.format("grapple %.0f m, %s%s, at %.0f m/s", dist, kind, helped and " (aim help)" or "", speed))
@@ -1786,10 +2268,16 @@ end
 -- would stop him in the air. ox..oz: his speed until now, vx..vz: the speed he is thrown with, over: seconds until the cape
 -- may open.
 local function start_throw(ox, oy, oz, vx, vy, vz, why, over, loose)
+    local h, flat = math.atan2(-vx, vy), math.sqrt(vx * vx + vy * vy)
+    if flat < 1.0 then                                              -- straight down: that is no way to look, he stays as he is
+        if mode == "idle" then h = last_ped and game("ENTITY::GET_ENTITY_HEADING", "h->f32", last_ped) or h else h = pose.yaw or h end
+    end
+    if mode == "zip" then pose.hooked = meter.now() end
+    local round = pose.come(h)
     throw = { loose = loose, free = loose, land = 0.0, sy = at(0.0), fall = 0.0, vx = ox, vy = oy, vz = oz, tx = vx, ty = vy, tz = vz, ox = ox, oy = oy, oz = oz, time = 0.0, over = over,
-        heading = math.atan2(-vx, vy), sx = at(0.0) }
+        heading = h, sx = at(0.0), other = flat > 1.0 and ox * ox + oy * oy > 1.0 and math.abs(wrap(h - math.atan2(-ox, oy))) > 0.3 }
     mode, zip, vault, glide, status = "throw", nil, nil, nil, nil
-    log(string.format("%s: from %.0f to %.0f m/s, %.0f of it up", why, math.sqrt(ox * ox + oy * oy + oz * oz), math.sqrt(vx * vx + vy * vy + vz * vz), vz))
+    log(string.format("%s: from %.0f to %.0f m/s, %.0f of it up%s", why, math.sqrt(ox * ox + oy * oy + oz * oz), math.sqrt(vx * vx + vy * vy + vz * vz), vz, round))
 end
 
 -- the end of a boosted line: on, up and forward, over the edge, where the line was going or where the camera looks
@@ -2001,7 +2489,7 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
             velocity(ped, 0.0, 0.0, 0.0)
         end
         z.heading = turn_to(z.heading, ahead, 7.0, dt)
-        face(ped, z.heading)
+        pose.face(ped, z.heading, dt, true)
         local lean = 90.0 - math.deg(math.asin(clamp(uz, -1.0, 1.0)))
         pose_step(ped, dt, { pitch = air and lean * 0.6 or lean * lerp(0.04, 0.18, smooth((z.time - z.wait) / math.max(0.05, z.fly - z.wait))), bank = 0.0, ground = not air, hook = z, px = px, py = py, pz = pz, heading = z.heading })
         return
@@ -2055,6 +2543,7 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
             z.vx, z.vy, z.vz = -ux * 3.0, -uy * 3.0, 7.5
             shake(90, 130)
             let_go(ped, "pushes off the wall", true)
+            if throw then throw.wall = true end
         end
         return
     end
@@ -2113,7 +2602,7 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
         end
     end
     z.heading = turn_to(z.heading, target, z.swing and 2.6 * smooth((flat - 3.5) / 6.0) or 8.0, dt)
-    face(ped, z.heading)
+    pose.face(ped, z.heading, dt, true)
     local fx, fy = -math.sin(z.heading), math.cos(z.heading)
     local fwd, right = ux * fx + uy * fy, ux * fy - uy * fx
     local pitch = clamp(math.deg(math.atan2(fwd, math.max(uz, z.swing and 0.30 or 0.02))) * 0.94, -50.0, 98.0)
@@ -2197,8 +2686,10 @@ local function throw_step(ped, cam, px, py, pz, height, ground, open, now, dt)
     if hit then t.tx, t.ty, t.tz, t.ox, t.oy, t.oz = t.vx, t.vy, t.vz, t.vx, t.vy, t.vz end
     place(ped, x, y, zz)
     velocity(ped, 0.0, 0.0, 0.0)
-    if flat > 2.0 then t.heading = turn_to(t.heading, math.atan2(-t.vx, t.vy), 9.0 * smooth((flat - 2.0) / 3.0), dt) end
-    face(ped, t.heading)
+    if t.other and t.time < 0.24 then t.heading = turn_to(t.heading, math.atan2(-t.tx, t.ty), 9.0, dt)      -- his speed still turns over from the old way to the new one
+    elseif flat > 2.0 then t.heading = turn_to(t.heading, math.atan2(-t.vx, t.vy), 9.0 * smooth((flat - 2.0) / 3.0), dt) end
+    pose.watch(ped, t, 0.0, dt)
+    pose.face(ped, t.heading, dt)
     pose_step(ped, dt, { throw = true, angle = math.atan2(t.vz, math.max(flat, 1.0)), turn = turn, speed = math.sqrt(flat * flat + t.vz * t.vz), load = 0.0,
         land = t.land, fall = t.fall, brake = t.catch and t.vz < -12.0 or t.open_, hurry = t.land > 0.3 and 0.32 or nil })
     if t.catch and t.vz < -12.0 then t.open_ = true end                                                -- once open it stays open until he is down
@@ -2423,6 +2914,7 @@ end
         buffer.fill(relax, 0, 0)
         buffer.writeu32(relax, 0, 0x4349E22B); buffer.writei32(relax, 4, 2600); buffer.writei32(relax, 8, 4600)
         local down = game("PED::_REQUEST_RAGDOLL_FOR_PED", "h,buf->b", h, relax)
+        if bat.fight and bat.fight.let then bat.fight.let(h) end
         if BLADE.DAMAGE > 0 then game("PED::APPLY_DAMAGE_TO_PED", "h,i32,i32,h,b,u32->", h, math.floor(BLADE.DAMAGE), 0, ped, true, 0x5595784F) end
         velocity(h, dx * 3.2, dy * 3.2, math.max(0.0, dz) * 2.0 + 1.0)
         shake(90, 130)
@@ -2784,7 +3276,45 @@ function rush.draw(w, h)
     end
 end
 
+-- ===== the fight: scripts\lib\batman_fight.luau =====
+do
+    local fine, why = pcall(function()
+        local F = require("batman_fight")
+        if not F.set.ON or not (vise.anim and vise.anim.pose and vise.anim.pose.set_many) then return end
+        bat.fight = F.new({ moves = require("batman_fight_moves"), air = require("batman_fight_air"), impact = require("batman_fight_impact"), sound = start_sound, hush = function(id) AUDIO.stop(id) end, gain = function(id, g) return set_gain(id, g) end, clock = clock, game = game, log = log, say = function(s) say(s); message_time = 5.0 end, place = place, velocity = velocity, face = face,
+            raycast = raycast, below = below, camera = camera, stick = stick, shake = shake, between = between, bone_at = bone_at, turn = quat_turn,
+            protect = function(ped, dt) set_protected(ped, true, dt); safe_time = math.max(safe_time, 0.25) end })
+        bat.fight.shown_w = 0.0
+    end)
+    if not fine then bat.fight = nil; log("fight: off, " .. string.sub(tostring(why), 1, 160)) end
+end
+-- a mistake in there must never stop him from flying: then only the fight takes a break, and after three within two minutes it stays off
+function bat.fight_step(ped, px, py, pz, dt, free, calm)
+    if not bat.fight then return false end
+    if bat.fight.rest_till then
+        bat.fight.rest_till = bat.fight.rest_till - dt
+        if bat.fight.rest_till > 0.0 then return false end
+        bat.fight.rest_till, bat.fight.no = nil, nil
+    end
+    local fine, busy = pcall(bat.fight.step, ped, px, py, pz, dt, free, calm)
+    if not fine then
+        bat.fight.wrong = bat.fight.now - (bat.fight.wrong_at or -999.0) < 120.0 and bat.fight.wrong + 1 or 1
+        bat.fight.wrong_at = bat.fight.now
+        log("fight: " .. (bat.fight.wrong < 3 and "a break of 5 s, " or "switched off, ") .. string.sub(tostring(busy), 1, 200))
+        pcall(bat.fight.clear, ped)
+        bat.fight.on, bat.fight.no = false, true
+        if bat.fight.wrong < 3 then bat.fight.rest_till = 5.0 else bat.fight.step = function() return false end end
+        return false
+    end
+    if bat.fight.on then bat.fight.shown_w = bat.fight.w end
+    return busy
+end
+
 local function stop_all(ped, why, keep)
+    if bat.fight then
+        if foot.fights then foot.fights = nil; for name in pairs(bat.fight.rows) do foot.rows[name] = nil end end
+        pcall(bat.fight.clear, ped)
+    end
     pose_clear(ped)
     if not keep then bat.clear() end                          -- keep: the batarangs that are out stay out, and the ready ones ready
     glide_latch = false
@@ -2842,7 +3372,8 @@ local function frame(dt)
     local car = game("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", ped, false)
     local swims = game("PED::IS_PED_SWIMMING", "h->b", ped) == true
     if (car and vise.native.handle_valid(car)) or swims then
-        if mode == "idle" and not protected and pose.weight <= 0.0 and foot.gain > 0.0 and foot.ok and not swims then
+        if bat.fight and (next(bat.fight.shook) or bat.fight.testing) then pcall(bat.fight.clear, ped) end
+        if mode == "idle" and not protected and pose.weight <= 0.0 and foot.gain > 0.0 and foot.ok then
             local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
             foot.leave = true
             local k = math.exp(-6.0 * dt)
@@ -2884,6 +3415,23 @@ local function frame(dt)
     if grapple then pose_show = false end
     if glide_latch then held = 0.15 end
 
+    -- X near somebody. What he presses in the middle of a strike comes right after it
+    if bat.fight then
+        local busy = bat.fight_step(ped, px, py, pz, dt, mode == "idle" and pose.weight <= 0.0 and not bat.time and not pose_show
+            and not foot.busy and game("PED::IS_PED_RAGDOLL", "h->b", ped) ~= true, math.abs(rvz) < 4.5)
+        local later = bat.fight
+        if busy then
+            if grapple then later.grapple = true end
+            if blade then later.blade = true end
+            grapple, blade = false, false
+        elseif later.grapple or later.blade then
+            grapple, blade = grapple or later.grapple == true, blade or later.blade == true
+            later.grapple, later.blade = nil, nil
+        end
+        if later.on and blade and later.w > 0.25 then later.out, later.blade, blade = 0.10, true, false end      -- the arm first comes back, then it throws
+        if later.on and (grapple or blade) then later.stop(grapple and "grapple" or "batarang") end
+    end
+
     if grapple and mode ~= "vault" then
         if mode == "zip" then let_go(ped, "let go") else fire(ped, px, py, pz) end
     end
@@ -2893,7 +3441,7 @@ local function frame(dt)
 
     if mode == "idle" then               -- blend out, or show it on the ground
         pose_step(ped, dt, pose_show and { angle = -math.rad(GLIDE_ANGLE), turn = 0.0, speed = 17.0, load = 0.0 } or nil)
-        if pose.weight <= 0.0 then foot_step(ped, px, py, pz, dt); bat.solo(ped) end
+        if pose.weight <= 0.0 then foot_step(ped, px, py, pz, dt); bat.solo(ped); bat.fight_solo(ped) end
         -- a real fall that didn't start with a glide: a dive too
         was.fallen = FALL_DIVE and rvz < -10.5 and was.fallen + dt or 0.0
         if was.fallen > 0.15 and not down and not glide_latch and game("PED::IS_PED_FALLING", "h->b", ped) == true
@@ -2954,6 +3502,7 @@ local function frame(dt)
             local b = mode == "glide" and glide and glide.bump
             if b then                                                  -- off the wall, and down
                 start_throw(b[1], b[2], b[3], b[1], b[2], b[3], "wall", 0.4, true)
+                throw.wall = true
                 throw_step(ped, nil, px, py, pz, height, ground, false, false, dt)
             end
         end
@@ -2970,6 +3519,8 @@ local function frame(dt)
 end
 vise.on_tick(function(raw_dt)
     local dt = clamp(raw_dt > 0 and raw_dt or 1 / 60, 0.001, 0.1)
+    local start = meter.now()
+    meter.top = 0.0
     if sound.ok and sound.ready < 2 then sound_open() end
     bat.stepped = false
     frame(dt)
@@ -2987,6 +3538,11 @@ vise.on_tick(function(raw_dt)
     if dives or rush.level > 0.0 then
         rush.step(dives, t and t.vx or 0.0, t and t.vy or 0.0, t and t.vz or 0.0, t and math.sqrt(t.vx * t.vx + t.vy * t.vy + t.vz * t.vz) or 0.0, dt)
         rush.seen = clock()
+    end
+    local took = meter.now() - start
+    if took > 0.010 and start > meter.next then
+        meter.next = start + 5.0
+        log(string.format("slow frame: %.0f ms in here, the longest call %.0f ms: %s", took * 1000, meter.top * 1000, meter.name))
     end
 end)
 
@@ -3012,6 +3568,7 @@ vise.ui.on_hud(function()
             if tip and p then vise.ui.draw_line(tip[1] * w, tip[2] * h, p[1] * w, p[2] * h, 0.05, 0.05, 0.06, 1.0, thick * 1.5) end
         end
     end
+    if bat.fight then bat.fight.fx.draw(w, h) end
     if rush.level > 0.02 and DIVE.STREAKS > 0.0 and clock() - (rush.seen or 0.0) < 0.35 then rush.draw(w, h) end
     for i = 1, bat.shown do                                                    -- the way a batarang took, for a blink
         local s = bat.lines[i]
@@ -3049,8 +3606,10 @@ vise.on_unload(function(reason)
     if sound.ok then pcall(hush) end
     if bat.guard == "testing" then vise.storage.set("blade", "") end            -- closed on purpose, not by a crash
     if bat.hits == "testing" then vise.storage.set("blade_hit", "") end
+    if bat.fight then pcall(bat.fight.unload) end
     if reason ~= "shutdown" then pcall(bat.clear) end
     if reason ~= "shutdown" and last_ped then stop_all(last_ped, "script reload") end
 end)
 
-log("Vice Knight 1.2.0 loaded: B / D-pad right twice = batarang (End = test display), G / D-pad left twice = grapple (X held = boost), X in the air = glide, let go = dive, Page Up, F9 off/on; cape " .. (CAPE_OPENS and "opens" or "stays closed") .. ", sounds " .. (sound.ok and "on" or "off: this VISE has none") .. ", raycasts " .. tostring(ray_state or "not tried yet") .. ", moves " .. (bat.moves and (pose.fire and "read" or "read, but without the grapple") or "NOT FOUND (scripts\\lib\\batman_moves.luau)"))
+log("fight: " .. (bat.fight and "read. " .. "X, or R on the keyboard, near somebody" or "NOT THERE"))
+log("Vice Knight 1.3.0 loaded: B / D-pad right twice = batarang (End = test display), G / D-pad left twice = grapple (X held = boost), X in the air = glide, let go = dive, Page Up, F9 off/on; cape " .. (CAPE_OPENS and "opens" or "stays closed") .. ", sounds " .. (sound.ok and "on" or "off: this VISE has none") .. ", raycasts " .. tostring(ray_state or "not tried yet") .. ", moves " .. (bat.moves and (pose.fire and "read" or "read, but without the grapple") or "NOT FOUND (scripts\\lib\\batman_moves.luau)"))

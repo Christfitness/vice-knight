@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.3.0
+
+- **New: the fight.** X beside somebody strikes, and the next press takes him on to the next one: punches, kicks, and leaps of up to 7 meters
+- Everybody reacts on the very frame a hit lands: the head snaps away, the chest follows, and they stumble back
+- A thin bar shows for a moment what they have left. The last hit throws them and knocks them out. Nobody is killed
+- Sparks, light, dust, a short stop, a shake of the camera, and sounds for the hits
+- **Better:** the cape moves a lot more on foot. It folds, swings with his steps, lifts in a fall and settles when he lands
+- **Fixed:** boosted off a wall, he spun round in one frame and the cape whirled with him. Now he comes round smoothly
+- **Fixed:** close to a wall, the glide sometimes ignored the stick
+- **Fixed:** in rain the Bat-Signal broke up into small glowing boxes. It gets weaker with the weather now, goes out in the worst storms, and comes back
+- The guide says how to go back to an older version
+
 ## 1.2.0
 
 - **Fixed:** the grapple worked, but its line wasn't there. The batarang's trail, the dive streaks and the messages on the screen were gone too. VISE draws them, and beside frame generation it left its drawing off unless another mod asked for it. INSTALL.bat now tells VISE to keep it on
@@ -34,6 +46,5 @@ First public release.
 - Silent cape sway while walking and running
 
 ## Planned
-- Freeflow-style melee combat
-- Sparks, dust and smoke on hits and landings
+- The rest of the fight: counter, dodge, a hit counter on the screen, slow motion on the last hit
 - An in-game menu for buttons and volumes

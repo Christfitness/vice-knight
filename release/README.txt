@@ -1,4 +1,4 @@
-VICE KNIGHT 1.2.0
+VICE KNIGHT 1.3.0
 A Batman-inspired gadget mod for GTA VI, with the suit
 Made by Christfitness
 
@@ -16,12 +16,16 @@ WHAT IT DOES
   and lands on his feet.
 - Batarang: works on foot, gliding or falling. It curves toward people, knocks them down and sticks
   in walls. Blue trail included.
-- Bat-Signal: one signal over downtown, only at night, visible across the map.
-- Sounds: grapple, glide wind and dive wind. Only one plays at a time.
+- Fight: punches, kicks and long leaps from one person to the next, one button. Everybody reacts to
+  every hit, a thin bar shows what they have left, and the last hit knocks them out. Nobody is
+  killed.
+- Bat-Signal: one signal over downtown, only at night, visible across the map. It gets weaker in
+  rain and fog, and goes out in the worst storms.
+- Sounds: grapple, glide wind, dive wind, and the hits in a fight.
 - Batman suit: on Jason, with a cape that opens into wings.
 - Wardrobe: Leonida Outfitters by SirReborn, with its own row in the pause menu. INSTALL.bat gets it
   from its official page.
-- Walking cape sway: silent, and it follows how he really moves.
+- Walking cape: it folds, swings with his steps and settles when he stops. It makes no sound.
 
 
 WHAT YOU NEED
@@ -63,10 +67,12 @@ WHAT COMES WITH IT
   suit\suit.json  -  tells the installer the suit's name and place
   suit\importer-1.0.6  -  three changed importer files, so the cape can open into wings
   mod\scripts\batman_grapple_glide.luau  -  the main script: grapple, glide, dive, batarang, cape
-      and sounds
+      and sounds. It also starts the fight
   mod\scripts\batman_signal.luau  -  the Bat-Signal
   mod\scripts\lib\batman_moves.luau  -  his moves for the throw and the grapple shot
-  mod\scripts\batman_sounds  -  3 sounds: grapple, cape wind, dive wind
+  mod\scripts\lib\batman_fight*.luau  -  the fight: 4 files, and batman_fight_credits.txt
+  mod\scripts\batman_fight  -  8 small pictures for the hits: burst, glow, ring, dust
+  mod\scripts\batman_sounds  -  13 sounds: grapple, cape wind, dive wind, and 10 for the fight
   mod\mods\stream\batman_gadgets  -  14 files: the batarang and Bat-Signal models
   setup  -  the installer, VISE's settings and the list of checksums
   setup\loader  -  a small loader I made, so LMB can read the suit's file. Its source is beside it
@@ -78,7 +84,7 @@ INSTALL
 =======
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download Vice-Knight-1.2.0.zip.
+2. Download Vice-Knight-1.3.0.zip.
 3. Right-click the zip and choose Extract All.
 4. Double-click INSTALL.bat. If it asks to download something, answer y.
 5. When it says ALL DONE, start the game with LMB and load a story save as Jason.
@@ -104,6 +110,7 @@ CHECKLIST FOR A NEW PC
 [ ] D-pad left twice at a building: the grapple pulls him there, on a line you can see
 [ ] Hold X in the air: the cape opens and he glides, with wind sound
 [ ] D-pad right twice: he throws a batarang
+[ ] X beside somebody: he strikes, they stagger, and the third or fourth hit knocks them out
 [ ] At night: one Bat-Signal over downtown
 [ ] Pause menu: there is a Wardrobe Studio row
 
@@ -161,12 +168,27 @@ Press D-pad right twice, quickly (keyboard: B), on foot, gliding or falling. It 
 of the screen, or to a person close to it. It knocks people down and sticks in walls for a while. It
 reaches about 80 meters.
 
+Fighting
+--------
+
+1. Walk up to somebody, until they are about 3 meters (10 feet) in front of you.
+2. Press X (keyboard: R). He strikes. With nobody that close, X is the jump as always.
+3. Keep pressing X. Point the left stick at the next person, and he leaps over to them, up to 7
+   meters (23 feet) away. Without the stick he takes the closest one.
+
+You can press X again while a strike is still running: it comes right after it. Three or four hits
+knock somebody out. They stay down for up to 10 minutes. The fight ends by itself when nobody is
+near.
+
 Bat-Signal
 ----------
 
 It comes on by itself about half an hour of game time after sunset and goes out before sunrise. To
 move it, put a blue pin on the map and press Page Down. Press Page Down without a pin to put it back
 downtown.
+
+In rain and fog it is weaker. In a tropical storm or a hurricane it goes out, and comes back when it
+clears.
 
 
 CONTROLS
@@ -181,6 +203,8 @@ CONTROLS
   Steer, go down, pull up  -  left stick  -  W A S D
   Dive  -  let go of X in the air  -  let go of Space
   Batarang  -  D-pad right twice  -  B
+  Strike  -  X, close to somebody  -  R
+  Choose who is next  -  left stick  -  W A S D
   Glide without holding a button  -  Page Up
   Move the Bat-Signal to the blue pin  -  Page Down
   Batarang test display  -  End
@@ -193,6 +217,13 @@ SETTINGS
 There is no menu yet. Open batman_grapple_glide.luau or batman_signal.luau in Notepad: the settings
 are at the top, each with a short explanation. Save the file and the change is live, even while the
 game runs.
+
+- How fast the fight is, how much a hit does, the bar: lib\batman_fight.luau (SPEED, PUNCHES, KICKS,
+  FLIGHT, DAMAGE, BAR)
+- Sparks, light, dust and the volume of the hits: lib\batman_fight_impact.luau (BURST, SPARKS, LIGHT,
+  DUST, VOLUME, SWOOSH)
+- How much the cape moves on foot: batman_grapple_glide.luau (CAPE_WALK, CAPE_FOLDS)
+- The Bat-Signal in bad weather: batman_signal.luau (RAIN_DIM and the list WEATHER)
 
 Want your own sounds? Replace the .wav files in scripts\batman_sounds. If your wind file has another
 length, change WIND_SECONDS or SECONDS at the top of the script too.
@@ -216,7 +247,12 @@ IF SOMETHING DOESN'T WORK
       files. Read what it says and answer, or answer n to leave the wardrobe out
   No Bat-Signal at night the first time  -  Its files are new to the game: close the game and
       start it once more
-  The suit is there, but no grapple or glide  -  Look for Vice Knight 1.2.0 loaded in vise.log in
+  X makes him jump, not strike  -  Get closer: somebody has to be about 3 meters in front of him
+  The hits sound different than on my main PC  -  My private hit sounds aren't in the download. Copy
+      my folder knight into scripts\batman_sounds and start the game again
+  vise.log says "can't play batman_sounds/knight"  -  That's normal without that folder. The sounds
+      that come with the mod play instead
+  The suit is there, but no grapple or glide  -  Look for Vice Knight 1.3.0 loaded in vise.log in
       the LMB folder. If it isn't there, see below
 
 If Windows removes a file
@@ -234,8 +270,24 @@ KNOWN LIMITS
 - Story mode only. Don't take it online.
 - The grapple line is drawn by VISE, so its drawing is kept on. VISE says that this can turn frame
   generation off.
-- The Bat-Signal only shows at night, about half an hour of game time after sunset.
+- The Bat-Signal only shows at night, about half an hour of game time after sunset, and not in the
+  worst storms.
+- There is no counter and no dodge yet. While he strikes, nobody can hurt him.
 - Other scripts that pose Jason or move him through the air can clash with this one.
+
+
+GOING BACK TO AN OLDER VERSION
+==============================
+
+Every version stays on the Releases page
+(https://github.com/Christfitness/vice-knight/releases).
+
+1. Close the game.
+2. Download the zip of the version you want, and choose Extract All.
+3. Run its INSTALL.bat. It puts that version's files in, and saves the ones it replaces in
+   _vice-knight-backup in the LMB folder.
+
+Going back to 1.2.0 leaves the fight's files where they are. That version doesn't use them.
 
 
 UNINSTALL
@@ -243,7 +295,8 @@ UNINSTALL
 
 1. Run REMOVE-SUIT.bat for Jason's normal look.
 2. In the LMB folder, delete scripts\batman_grapple_glide.luau, scripts\batman_signal.luau,
-   scripts\lib\batman_moves.luau, scripts\batman_sounds, mods\stream\batman_gadgets and
+   scripts\lib\batman_moves.luau, everything in scripts\lib that starts with batman_fight,
+   scripts\batman_fight, scripts\batman_sounds, mods\stream\batman_gadgets and
    mods\vice_knight_files.dll.
 3. For the wardrobe, press Win + R, paste %LOCALAPPDATA%\Vice Knight\leonida-outfitters-2.3.3,
    press Enter and run Uninstall.bat there.

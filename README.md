@@ -6,21 +6,21 @@
 Made by <a href="https://github.com/Christfitness">Christfitness</a></p>
 
 <p align="center">
-<img src="https://img.shields.io/badge/version-1.2.0-ec6e60" alt="Version 1.2.0">
+<img src="https://img.shields.io/badge/version-1.3.0-ec6e60" alt="Version 1.3.0">
 <img src="https://img.shields.io/badge/game-GTA%20VI%201.0.2.1-7a2a68" alt="GTA VI 1.0.2.1">
 <img src="https://img.shields.io/badge/runner-LMB%200.9.1-26164a" alt="LMB 0.9.1">
 <img src="https://img.shields.io/badge/mode-story%20only-444" alt="Story mode only">
 <img src="https://img.shields.io/badge/status-private%20preview-888" alt="Private preview">
 </p>
 
-Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, and light up the Bat-Signal at night. Story mode only.
+Grapple across Vice City, glide on your cape, dive off skyscrapers, throw batarangs, fight your way through a crowd, and light up the Bat-Signal at night. Story mode only.
 
-## [⬇ Download Vice Knight 1.2.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.2.0.zip)
+## [⬇ Download Vice Knight 1.3.0](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.3.0.zip)
 
 All versions and their notes are on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
 
 
-[Clips](#clips) · [Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
+[Clips](#clips) · [Pictures](#pictures) · [What it does](#what-it-does) · [What you need](#what-you-need) · [What comes with it](#what-comes-with-it) · [Install](#install) · [How to use it](#how-to-use-it) · [Controls](#controls) · [Settings](#settings) · [Fixes](#if-something-doesnt-work) · [Questions](#questions) · [Older versions](#going-back-to-an-older-version) · [Uninstall](#uninstall) · [Report a bug](#report-a-bug) · [Permissions](#permissions) · [Credits](#credits) · [License](#license)
 
 ## Clips
 
@@ -50,11 +50,12 @@ My own edits, recorded in the game. They start muted, so turn the sound on.
 - **Glide:** real lift, steering, diving and pulling up. The cape opens into wings and flaps with your speed.
 - **Dive:** let go of the cape and Jason falls head first, with wind and speed streaks. He comes round and lands on his feet.
 - **Batarang:** works on foot, gliding or falling. It curves toward people, knocks them down and sticks in walls. Blue trail included.
-- **Bat-Signal:** one signal over downtown, only at night, visible across the map.
-- **Sounds:** grapple, glide wind and dive wind. Only one plays at a time.
+- **Fight:** punches, kicks and long leaps from one person to the next, one button. Everybody reacts to every hit, a thin bar shows what they have left, and the last hit knocks them out. Nobody is killed.
+- **Bat-Signal:** one signal over downtown, only at night, visible across the map. It gets weaker in rain and fog, and goes out in the worst storms.
+- **Sounds:** grapple, glide wind, dive wind, and the hits in a fight.
 - **Batman suit:** on Jason, with a cape that opens into wings.
 - **Wardrobe:** Leonida Outfitters by SirReborn, with its own row in the pause menu. INSTALL.bat gets it from its official page.
-- **Walking cape sway:** silent, and it follows how he really moves.
+- **Walking cape:** it folds, swings with his steps and settles when he stops. It makes no sound.
 
 ## What you need
 
@@ -97,10 +98,12 @@ This is the set on my main PC. If something acts up, compare with this first.
 | `suit\BatmanClassic-v11.glb` | the Batman suit for Jason: model, textures, skeleton and cape in one file |
 | `suit\suit.json` | tells the installer the suit's name and place |
 | `suit\importer-1.0.6` | three changed importer files, so the cape can open into wings |
-| `mod\scripts\batman_grapple_glide.luau` | the main script: grapple, glide, dive, batarang, cape and sounds |
+| `mod\scripts\batman_grapple_glide.luau` | the main script: grapple, glide, dive, batarang, cape and sounds. It also starts the fight |
 | `mod\scripts\batman_signal.luau` | the Bat-Signal |
 | `mod\scripts\lib\batman_moves.luau` | his moves for the throw and the grapple shot |
-| `mod\scripts\batman_sounds` | 3 sounds: grapple, cape wind, dive wind |
+| `mod\scripts\lib\batman_fight*.luau` | the fight: 4 files, and `batman_fight_credits.txt` |
+| `mod\scripts\batman_fight` | 8 small pictures for the hits: burst, glow, ring, dust |
+| `mod\scripts\batman_sounds` | 13 sounds: grapple, cape wind, dive wind, and 10 for the fight |
 | `mod\mods\stream\batman_gadgets` | 14 files: the batarang and Bat-Signal models |
 | `setup` | the installer, VISE's settings and the list of checksums |
 | `setup\loader` | a small loader I made, so LMB can read the suit's file. Its source is beside it |
@@ -110,7 +113,7 @@ The `release` folder works on its own. It can be moved or copied anywhere, as lo
 ## Install
 
 1. Have the game and LMB on the PC. Start the game once with LMB, then close it.
-2. Download [Vice-Knight-1.2.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.2.0.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
+2. Download [Vice-Knight-1.3.0.zip](https://github.com/Christfitness/vice-knight/releases/latest/download/Vice-Knight-1.3.0.zip). (**Code**, then **Download ZIP** works too. Everything is in its `release` folder.)
 3. Right-click the zip and choose **Extract All**.
 4. Double-click **INSTALL.bat**. If it asks to download something, answer **y**.
 5. When it says **ALL DONE**, start the game with LMB and load a **story** save as Jason.
@@ -129,6 +132,7 @@ The game and LMB are never downloaded, and their files stay as they are. The mod
 - [ ] D-pad left twice at a building: the grapple pulls him there, on a line you can see
 - [ ] Hold X in the air: the cape opens and he glides, with wind sound
 - [ ] D-pad right twice: he throws a batarang
+- [ ] X beside somebody: he strikes, they stagger, and the third or fourth hit knocks them out
 - [ ] At night: one Bat-Signal over downtown
 - [ ] Pause menu: there is a Wardrobe Studio row
 
@@ -176,9 +180,19 @@ Let go of **X** in the air. He falls head first with the cape behind him, and co
 
 Press **D-pad right twice**, quickly (keyboard: **B**), on foot, gliding or falling. It goes to the middle of the screen, or to a person close to it. It knocks people down and sticks in walls for a while. It reaches about 80 meters.
 
+### Fighting
+
+1. Walk up to somebody, until they are about 3 meters (10 feet) in front of you.
+2. Press **X** (keyboard: **R**). He strikes. With nobody that close, X is the jump as always.
+3. Keep pressing X. Point the **left stick** at the next person, and he leaps over to them, up to 7 meters (23 feet) away. Without the stick he takes the closest one.
+
+You can press X again while a strike is still running: it comes right after it. Three or four hits knock somebody out. They stay down for up to 10 minutes. The fight ends by itself when nobody is near.
+
 ### Bat-Signal
 
 It comes on by itself about half an hour of game time after sunset and goes out before sunrise. To move it, put a blue pin on the map and press **Page Down**. Press Page Down without a pin to put it back downtown.
+
+In rain and fog it is weaker. In a tropical storm or a hurricane it goes out, and comes back when it clears.
 
 ## Controls
 
@@ -192,6 +206,8 @@ It comes on by itself about half an hour of game time after sunset and goes out 
 | Steer, go down, pull up | left stick | W A S D |
 | Dive | let go of X in the air | let go of Space |
 | Batarang | D-pad right twice | B |
+| Strike | X, close to somebody | R |
+| Choose who is next | left stick | W A S D |
 | Glide without holding a button | | Page Up |
 | Move the Bat-Signal to the blue pin | | Page Down |
 | Batarang test display | | End |
@@ -200,6 +216,13 @@ It comes on by itself about half an hour of game time after sunset and goes out 
 ## Settings
 
 There is no menu yet. Open `batman_grapple_glide.luau` or `batman_signal.luau` in Notepad: the settings are at the top, each with a short explanation. Save the file and the change is live, even while the game runs.
+
+| What | Where |
+| --- | --- |
+| How fast the fight is, how much a hit does, the bar | `lib\batman_fight.luau`: `SPEED`, `PUNCHES`, `KICKS`, `FLIGHT`, `DAMAGE`, `BAR` |
+| Sparks, light, dust and the volume of the hits | `lib\batman_fight_impact.luau`: `BURST`, `SPARKS`, `LIGHT`, `DUST`, `VOLUME`, `SWOOSH` |
+| How much the cape moves on foot | `batman_grapple_glide.luau`: `CAPE_WALK`, `CAPE_FOLDS` |
+| The Bat-Signal in bad weather | `batman_signal.luau`: `RAIN_DIM` and the list `WEATHER` |
 
 Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If your wind file has another length, change `WIND_SECONDS` or `SECONDS` at the top of the script too.
 
@@ -213,10 +236,13 @@ Want your own sounds? Replace the `.wav` files in `scripts\batman_sounds`. If yo
 | Jason isn't in the suit after ALL DONE | Change his **pants**. The suit sits on them, and 73 of the game's 613 pants and shorts hide it, because other people in the city wear them too. One or two other pairs is enough of a test |
 | The mod is there, but Jason isn't in the suit | Run INSTALL.bat again and read the line after **Suit** |
 | No Bat-Signal at night the first time | Its files are new to the game: close the game and start it once more |
-| The grapple works, but there is no line | Install 1.2.0 over it. In `vise.ini`, in the LMB folder, it has to say `frame_gen_compat = off` |
+| The grapple works, but there is no line | Run INSTALL.bat again. In `vise.ini`, in the LMB folder, it has to say `frame_gen_compat = off` |
 | "everything is in except the wardrobe" | You can play. Run INSTALL.bat again to try the wardrobe once more. The reason is in the line that starts with **Wardrobe** |
 | INSTALL.bat shows a question from the wardrobe's installer | Another mod changed the same files. Read what it says and answer, or answer **n** to leave the wardrobe out |
-| The suit is there, but no grapple or glide | Look for `Vice Knight 1.2.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
+| X makes him jump, not strike | Get closer: somebody has to be about 3 meters in front of him |
+| The hits sound different than on my main PC | My private hit sounds aren't in the download. Copy my folder `knight` into `scripts\batman_sounds` and start the game again |
+| `vise.log` says "can't play batman_sounds/knight" | That's normal without that folder. The sounds that come with the mod play instead |
+| The suit is there, but no grapple or glide | Look for `Vice Knight 1.3.0 loaded` in `vise.log` in the LMB folder. If it isn't there, see below |
 
 ### If Windows removes a file
 
@@ -232,6 +258,8 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 
 **Can I use the gadgets without the suit?** Yes. Open a command window in the unzipped folder and run `INSTALL.bat mod`. You only see the cape open into wings with a suit that is made for it. `INSTALL.bat wardrobe` and `INSTALL.bat suit` do only that part.
 
+**Does anybody die in a fight?** No. They are knocked out, and what a hit takes away stops before that.
+
 **Can I change the sounds or how fast he flies?** Yes, see [Settings](#settings).
 
 **Does it work with other runners?** I only test on LMB 0.9.1.
@@ -243,19 +271,29 @@ Windows Defender has been removing `vise-luau.asi` from **VISE 1.1.0** ([VISE is
 - Story mode only. Don't take it online.
 - The suit doesn't show with every pair of pants. See [Fixes](#if-something-doesnt-work).
 - The grapple line is drawn by VISE, so its drawing is kept on. VISE says that this can turn frame generation off.
-- The Bat-Signal only shows at night, about half an hour of game time after sunset.
+- The Bat-Signal only shows at night, about half an hour of game time after sunset, and not in the worst storms.
+- There is no counter and no dodge yet. While he strikes, nobody can hurt him.
 - Other scripts that pose Jason or move him through the air can clash with this one.
+
+## Going back to an older version
+
+Every version stays on the [Releases page](https://github.com/Christfitness/vice-knight/releases).
+
+1. Close the game.
+2. Download the zip of the version you want, and choose **Extract All**.
+3. Run its **INSTALL.bat**. It puts that version's files in, and saves the ones it replaces in `_vice-knight-backup` in the LMB folder.
+
+Going back to 1.2.0 leaves the fight's files where they are. That version doesn't use them.
 
 ## Uninstall
 
 1. Run **REMOVE-SUIT.bat** for Jason's normal look.
-2. In the LMB folder, delete `scripts\batman_grapple_glide.luau`, `scripts\batman_signal.luau`, `scripts\lib\batman_moves.luau`, `scripts\batman_sounds`, `mods\stream\batman_gadgets` and `mods\vice_knight_files.dll`.
+2. In the LMB folder, delete `scripts\batman_grapple_glide.luau`, `scripts\batman_signal.luau`, `scripts\lib\batman_moves.luau`, everything in `scripts\lib` that starts with `batman_fight`, `scripts\batman_fight`, `scripts\batman_sounds`, `mods\stream\batman_gadgets` and `mods\vice_knight_files.dll`.
 3. For the wardrobe, press **Win + R**, paste `%LOCALAPPDATA%\Vice Knight\leonida-outfitters-2.3.3`, press Enter and run **Uninstall.bat** there.
 
 ## Planned
 
-- Freeflow-style melee combat, with strikes and counters
-- Sparks, dust and smoke on hits and landings
+- The rest of the fight: counter, dodge, a hit counter on the screen, slow motion on the last hit
 - A menu in the game for buttons and volumes
 - Voice lines
 
@@ -296,11 +334,12 @@ Thanks to the projects it builds on:
 - **Leonida Outfitters** by SirReborn: the wardrobe. It isn't in this download. INSTALL.bat gets it, unchanged, from [its Releases page](https://github.com/SirReborn/leonida-outfitters/releases/tag/v2.3.3).
 - **ViceHook** by Ethan Aldrich (0x000NULL): loads the wardrobe.
 - **LMB (LARP More Better)**: the runner it was made on.
+- **Batman-Arkham-Combat** by Mix and Jam (André Cardoso): the fight moves, and how the fight plays ([project](https://github.com/mixandjam/Batman-Arkham-Combat), [MIT license](release/mod/scripts/lib/batman_fight_credits.txt)). Its animations are from Mixamo (Adobe). Here they are turned into moves for this game.
 - **Throw animation:** "The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217."
 - **Glide wind:** made from "Flag in the wind 2" by Joseph Sardin, [BigSoundBank.com](https://bigsoundbank.com) (CC0).
 - **Dive wind:** uses "Wind Blowing SFX 01" by Dragon Studio on [Pixabay](https://pixabay.com).
 - **Grapple and dive wind sounds:** my own picks, for this private preview only. The 1.0.0 release has the versions for sharing.
-- **The batarang, Bat-Signal and the other animations** were made for this mod.
+- **The batarang, the Bat-Signal, the hit sounds, the pictures of the hits and the other animations** were made for this mod.
 - The way the rope pulls and swings was inspired by the "Grapple Swing" mod for Arkham Knight. All code here is new.
 - **VicePeds** by FrosttysBots: the importer that puts the suit on Jason. The three changed files in `release/suit/importer-1.0.6` are under its [MIT license](release/suit/importer-1.0.6/LICENSE).
 
@@ -308,6 +347,7 @@ Thanks to the projects it builds on:
 
 - **My scripts, my sounds, my gadget models and the installer:** Copyright (c) 2026 Christfitness. The full text is in [LICENSE.txt](LICENSE.txt).
 - **The three importer files** in `release/suit/importer-1.0.6`: [MIT license](release/suit/importer-1.0.6/LICENSE), by FrosttysBots, with my changes.
+- **The fight moves** in `batman_fight_moves.luau` and `batman_fight_air.luau`: from Mix and Jam's project, [MIT license](release/mod/scripts/lib/batman_fight_credits.txt).
 - **The Batman suit** and the private sounds: not covered, and not for sharing.
 - **Everything the installer downloads** keeps the license of its maker.
 

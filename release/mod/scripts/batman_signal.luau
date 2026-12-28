@@ -1,4 +1,4 @@
--- Bat-Signal over Vice City - part of Vice Knight 1.2.0 by Christfitness - story mode only
+-- Bat-Signal over Vice City - part of Vice Knight 1.3.0 by Christfitness - story mode only
 --
 -- A searchlight on a roof downtown throws a round light with a flying bat onto the night sky. It comes on by itself after
 -- sunset and goes out before sunrise, by the game's own clock. During the day there is nothing: no light, no model, only a
@@ -6,6 +6,7 @@
 --
 --   WHERE      on the highest roof in the middle of downtown
 --   PAGE DOWN  with a blue pin on the map: puts it there, also after a restart. Without a pin: back to downtown
+--   WEATHER    where low clouds and rain hang in front of it, it gets weak or goes out, and comes back when it clears
 --
 -- There is never more than one. See "only one" below.
 -- To remove it: delete this file and the folder mods\stream\batman_gadgets.
@@ -26,6 +27,21 @@ local LOWEST = 17.0         -- from far away never lower than this above the hor
 local FADE = 3.0            -- it never comes or goes faster than in this many seconds, even if you change the clock
 local AFTER_SUNSET, BEFORE_SUNRISE = 0.35, 0.65      -- hours: starts to show this long after sunset, starts to go this long before sunrise
 local DUSK, DAWN = 0.6, 0.5                           -- hours (of the game's clock) it takes to come up and to die away
+local RAIN_DIM = true       -- false: as bright in every weather as on a clear night
+-- How bright it is in each weather: 1 = as on a clear night, 0 = out. It is so bright that 0.3 still looks almost like 1; 0.1 is a soft
+-- light, 0.015 a faint glow. In low clouds every raindrop tears a little hole that shows its full light, that is what flickered:
+-- 0.015 is where those spots sink into the sky. (seen) = set after your clips, the others are estimates.
+-- A weather that isn't here (clear, cloudy, overcast, haze ...) stays at 1. The versions for the seasons go by the same name.
+local WEATHER = {
+    thunder = 1.0, convection = 1.0,                                         -- (seen) Thunder, Storm Clouds Building
+    misty = 0.3, patchymist = 0.3, shower_clear = 0.3, shower_thin = 0.3,
+    drizzle = 0.1, shower = 0.1, shower_mixed = 0.1, fog = 0.1, seafog = 0.1,
+    rain = 0.04, shower_mixedh = 0.04, shower_thick = 0.04, heavyshowera = 0.04, heavyshowerb = 0.04, sandstorm = 0.04,
+    thunder_lightning = 0.015,                                               -- (seen)
+    thunder_storm = 0.015, thunder_thick = 0.015, heavyrain = 0.015,
+    tropical_storm = 0.0, hurricane = 0.0,                                   -- (seen)
+    veryfoggy = 0.0,
+}
 -- =============================================================================
 
 local N = vise.native.call
@@ -75,6 +91,99 @@ local function night()                   -- 0 = day, 1 = night; and the hour
     local up, down = sun[2] + AFTER_SUNSET, sun[1] - BEFORE_SUNRISE
     if t >= 12.0 then return smooth((t - up) / DUSK), t end
     return 1.0 - smooth((t - down) / DAWN), t
+end
+
+-- ===== the weather =====
+local LOOK, NAMED = {}, {}               -- the game's number for a weather -> how bright, and its name
+do
+    local function number(s)             -- how the game makes a number out of a name
+        local h = 0
+        for i = 1, #s do
+            h = bit32.band(h + string.byte(s, i), 0xFFFFFFFF)
+            h = bit32.band(h + bit32.lshift(h, 10), 0xFFFFFFFF)
+            h = bit32.bxor(h, bit32.rshift(h, 6))
+        end
+        h = bit32.band(h + bit32.lshift(h, 3), 0xFFFFFFFF)
+        h = bit32.bxor(h, bit32.rshift(h, 11))
+        return bit32.band(h + bit32.lshift(h, 15), 0xFFFFFFFF)
+    end
+    local function add(name, v)
+        for _, season in ipairs({ "", "_w", "_sp", "_su", "_au" }) do local n = number("am_" .. name .. season); LOOK[n], NAMED[n] = v, name .. season end
+        local n = number(name); LOOK[n], NAMED[n] = v, name
+    end
+    for name in string.gmatch("clear clear_cool clear_cooln sunny highpressure highpressure_cool highpressure_cooln scattered_clouds scattered_clouds_cool " ..
+        "scattered_cool_clouds clouds mixed mixed_cool mixed_heavy overcast overcast_light overcast_bright overcast_bright_cool overcastdark haze haze_cool veryhaze", "%S+") do add(name, 1.0) end
+    for name, v in pairs(WEATHER) do add(name, clamp(tonumber(v) or 1.0, 0.0, 1.0)) end
+    -- the two old names that the game itself takes for its thunderstorm
+    local storm = LOOK[number("am_thunder_storm")] or 1.0
+    for _, name in ipairs({ "thunder", "thunderstorm" }) do local n = number(name); LOOK[n], NAMED[n] = storm, "thunder_storm" end
+end
+-- The calls for the weather. Before the first time a mark is left; if the game closes within three seconds, that call stays off.
+local trial, trial_time = {}, nil
+local function may(key)
+    local s = trial[key]
+    if s == nil then
+        s = vise.storage.get("try_" .. key) or ""
+        if s == "testing" then s = kept and "" or "off"; keep("try_" .. key, s) end
+        if s == "off" then log("weather: \"" .. key .. "\" is off, the game closed when it was first asked. RAIN_DIM = false and back to true tries it again") end
+    end
+    if s == "" then s, trial_time = "testing", 3.0; keep("try_" .. key, s) end
+    trial[key] = s
+    return s ~= "off"
+end
+local function tried(s) for key, was in pairs(trial) do if was == "testing" then trial[key] = s; keep("try_" .. key, s) end end; trial_time = nil end
+
+if not RAIN_DIM then keep("try_weather", ""); keep("try_mix", "") end
+
+local rain_step = 0
+local function rain()                    -- how hard it rains, 0..1, or nil
+    local v = game("MISC::GET_RAIN_LEVEL", "->f32")
+    return type(v) == "number" and v == v and clamp(v, 0.0, 1.0) or nil
+end
+local function by_rain()                 -- for a weather without a name: in five steps, so that it doesn't go to and fro
+    local v = rain()
+    if not v then return 1.0 end
+    if math.abs(v * 4.0 - rain_step) > 0.7 then rain_step = math.floor(v * 4.0 + 0.5) end
+    return ({ [0] = 1.0, 0.1, 0.04, 0.015, 0.0 })[rain_step]
+end
+local was_b, next_b, mix_b = buffer.create(64), buffer.create(64), buffer.create(64)
+local function mixture(a, b)             -- how far it is on its way from weather a to weather b, 0..1, or nil
+    if not may("mix") then return nil end
+    buffer.fill(was_b, 0, 0); buffer.fill(next_b, 0, 0); buffer.fill(mix_b, 0, 0)
+    game("MISC::GET_CURR_WEATHER_STATE", "buf,buf,buf->", was_b, next_b, mix_b)
+    if buffer.readu32(was_b, 0) ~= a or buffer.readu32(next_b, 0) ~= b then return nil end
+    local t = buffer.readf32(mix_b, 0)
+    return t == t and t >= 0.0 and t <= 1.0 and t or nil
+end
+local sky = { look = 0.0, goal = 1.0, said = 1.0, now = nil }
+local function look_at_sky()             -- twice a second while the light is up
+    if not may("weather") then sky.goal = 1.0; return end
+    local a, b = game("MISC::GET_PREV_WEATHER_TYPE_HASH_NAME", "->u32"), game("MISC::GET_NEXT_WEATHER_TYPE_HASH_NAME", "->u32")
+    a, b = type(a) == "number" and a or nil, type(b) == "number" and b or nil
+    a, b = a or b or 0, b or a or 0
+    local to = LOOK[b] or by_rain()
+    local from = a == b and to or LOOK[a] or by_rain()
+    sky.goal = to
+    if from ~= to then                   -- one weather turns into another: fog adds up evenly, so the light goes down by steps of the same ratio
+        local t = mixture(a, b)
+        if t then local g = math.max(from, 0.004) ^ (1.0 - t) * math.max(to, 0.004) ^ t; sky.goal = g > 0.006 and g or 0.0
+        else sky.goal = math.min(from, to) end
+    end
+    if to ~= sky.said or not NAMED[b] then
+        NAMED[b] = NAMED[b] or "no name for it, so the rain decides"
+        log(string.format("weather: %s (0x%08X%s), rain %.2f: %s", NAMED[b], b, a ~= b and string.format(", on its way from 0x%08X", a) or "", rain() or -1.0, to == sky.said and "nothing changes" or
+            to >= 1.0 and "the light comes back in full" or to <= 0.0 and "the light goes out until it clears" or string.format("the light goes to %.1f %%", to * 100.0)))
+        sky.said = to
+    end
+end
+-- 0..1. It goes in as many seconds as at dusk, evenly for the eye (the third root), and starts with what the weather asks for
+local function weather(dt)
+    if not RAIN_DIM then return 1.0 end
+    sky.look = sky.look - dt
+    if sky.look <= 0.0 or not sky.now then sky.look = 0.5; look_at_sky() end
+    local now, goal = (sky.now or sky.goal) ^ (1 / 3), sky.goal ^ (1 / 3)
+    sky.now = math.abs(goal - now) <= dt / FADE and sky.goal or (now + clamp(goal - now, -dt / FADE, dt / FADE)) ^ 3
+    return sky.now
 end
 
 -- ===== only one =====
@@ -367,6 +476,7 @@ local function frame(dt)
         guard_time = guard_time + dt
         if guard_time > 8.0 then guard_time = nil; if guard == "testing" then guard = "ok"; vise.storage.set("models", "ok") end end
     end
+    if trial_time then trial_time = trial_time - dt; if trial_time <= 0.0 then tried("ok") end end
     if want <= 0.0 and level <= 0.0 then                   -- day: it goes, and then nothing else happens
         if disc.state == "up" then log(string.format("out at %02d:%02d", math.floor(hour), math.floor(hour % 1.0 * 60.0))) end
         leave(disc); leave(beam)
@@ -398,7 +508,7 @@ local function frame(dt)
     for _, p in ipairs(PARTS) do if p.state == "leaving" and p.tries >= 10 and exists(p.h) ~= false then adopt(p, p.h) end end     -- the one that wouldn't go
     ask(disc, cx, cy, cz, dt); ask(beam, cx + 6.0, cy, cz, dt)
     turn(disc, cx, cy, cz, dt); turn(beam, cx, cy, cz, dt)
-    if disc.state ~= "up" then level, up_time = 0.0, 0.0; return end
+    if disc.state ~= "up" then level, up_time, sky.now = 0.0, 0.0, nil; return end
     local x, y, z, dx, dy, dz, far = where(cx, cy, cz)
     if up_time <= 0.0 then log(string.format("on at %02d:%02d, lamp at x %.1f, y %.1f, z %.1f, %.0f m away", math.floor(hour), math.floor(hour % 1.0 * 60.0), lamp[1], lamp[2], lamp[3], far)) end
     up_time = up_time + dt
@@ -406,6 +516,9 @@ local function frame(dt)
     if want <= 0.0 and level < 0.002 then level = 0.0 end
     -- the round light faces whoever looks at it; a lamp is never quite steady
     local shine = level * (0.965 + 0.025 * math.sin(up_time * 1.7) + 0.01 * math.sin(up_time * 5.3))
+    local fine, clear = pcall(weather, dt)
+    if not fine then RAIN_DIM = false; log("weather: a mistake, so it is left out: " .. string.sub(tostring(clear), 1, 150)); clear = 1.0 end
+    if clear < 1.0 then shine = clear * (level + (shine - level) * clear) end         -- the weaker, the steadier: down there the game has only a few steps
     show(disc, x, y, z, math.asin(clamp(-dz, -1.0, 1.0)), math.rad(-TILT), math.atan2(dx, -dy), shine)
     if beam.state == "up" then
         -- the beam runs from the roof to the light and turns about its own length to face you
@@ -458,7 +571,8 @@ end)
 
 vise.on_unload(function(reason)
     if guard == "testing" then vise.storage.set("models", "") end       -- closed on purpose, not by a crash
+    tried("")
     if reason ~= "shutdown" then for _, p in ipairs(PARTS) do if p.h and exists(p.h) ~= false then pcall(wipe, p.h) end end end
 end)
 
-log("Vice Knight 1.2.0 loaded: " .. (ON and string.format("comes on after sunset, brightness %d, lamp at x %.1f, y %.1f, z %.1f (%s)", LEVEL, lamp[1], lamp[2], lamp[3], (spot and "your pin" or "downtown") .. (place.near < 9000.0 and ", on the roof it found" or ", roof not seen yet")) or "switched off"))
+log("Vice Knight 1.3.0 loaded: " .. (ON and string.format("comes on after sunset, brightness %d, lamp at x %.1f, y %.1f, z %.1f (%s)", LEVEL, lamp[1], lamp[2], lamp[3], (spot and "your pin" or "downtown") .. (place.near < 9000.0 and ", on the roof it found" or ", roof not seen yet")) or "switched off"))
