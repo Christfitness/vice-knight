@@ -1,0 +1,42 @@
+{
+  "suits": [
+    {
+      "id": "classic",
+      "name": "Batman Classic",
+      "version": "v12",
+      "model": "BatmanClassic-v12.glb",
+      "sha256": "416a4c8eb5a6c75e46633aa2324657113ce24ce5e8b0ed30de038addd4655fe2",
+      "rig": 2,
+      "shown by": "any trousers of his"
+    },
+    {
+      "id": "seventies",
+      "name": "Batman 1970s",
+      "version": "v2",
+      "model": "seventies",
+      "rig": 2,
+      "shown by": "one pair of trousers of its own, put on by the menu",
+      "on": "C6EBD502",
+      "files": {
+        "colour.bin": "4321813b01d4a5573dc26611669ea2e7c33f86aa875002f858c907535b32ae4f",
+        "far.glb": "caa172fe32a10ce6fffa022ad03b2bffdf4f0da3b836c4f273bf25f17110a3b6",
+        "middle.glb": "279a93f9efd31fd1125f25f16ffc890d356c5ec20a02e8ae2a0e9eba80385dca",
+        "near.glb": "c05676d6bb568ae495093a2bfef25700a514bd012e319f53aa40a411596a5842",
+        "normal.bin": "0a1497fce701b99706a8d37ff903a6030eba4fcf009a3cc6a958700ab454472b",
+        "pictures.json": "f573314c0d96ae002a46aef409954ec70dce390c33227371b14175141dd92de9"
+      }
+    }
+  ],
+  "goes on": "jason",
+  "importer": "VicePeds Importer 1.0.6",
+  "changed importer files": [
+    "build.py",
+    "install.py",
+    "lists.py",
+    "progress.py",
+    "second.py",
+    "store.py",
+    "wardrobe.py",
+    "writer.py"
+  ]
+}

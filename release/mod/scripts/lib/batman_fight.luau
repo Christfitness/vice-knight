@@ -1,4 +1,3 @@
--- Vice Knight 1.3.0 by Christfitness
 -- Batman's fighting: X near somebody. He goes for the one the stick points at (or the closest), strikes, and the next press
 -- takes him on to the next. The last hit knocks out; nobody is killed.
 -- How it plays (who he picks, how he gets there, which move comes next) follows "Batman-Arkham-Combat" by Mix and Jam (Andre Cardoso),
@@ -13,7 +12,16 @@ F.set = {
     ON = true,
     PAD = "X",              -- on the controller
     KEY = "R",              -- on the keyboard
+    COUNTER_PAD = "Y",      -- somebody strikes back (the sign over him): press this, he slips the blow and strikes first. On the controller
+    COUNTER_KEY = "T",      -- on the keyboard
+    DODGE_PAD = "A",        -- the dodge: the button, and the key. Only while there is a fight, otherwise A is the game's own button as ever
+    DODGE_KEY = "C",
     REACH = 3.6,            -- a fight starts with somebody this close in front of him (metres)
+    CROOK = 8.0,            -- at a robber of a crime also the first strike goes this far, and all round him. 0 = like at anybody else (REACH)
+    ROUND = 0.80,           -- a lamp post, a sign or a palm between him and a robber: he goes for him past it, so far to the side of it (metres). Only the first strike. 0 = not at that one, as before
+    STEPS = 0.5,            -- the ground on the way to a robber: a curb or a step so high is fine, a gutter or a grate too if it is narrow. Only the first strike. 0 = as before (metres)
+    TELLS = 1,              -- 1: "Something is in the way" on the screen when X can't get him to a robber. 0 = nothing
+    CROWD = 1,              -- in a crime X is for the robbers and for whoever attacks him, never for passers-by; for 15 s after it only for somebody he faces within 2 m. 0 = as without a crime
     LEAP = 7.0,             -- once he fights, he goes this far for the next one
     LASTS = 4.0,            -- seconds without a hit until the fight is over
 
@@ -25,6 +33,7 @@ F.set = {
     RECOVER = 1.0,          -- after a hit: how fast he is through with it
     NEXT = 1.0,             -- how early the next press takes over after a hit: 1.5 = a good deal earlier, 0.7 = he shows more of the move
     BLEND = 1.0,            -- how quickly one move goes over into the next: higher = snappier, lower = softer
+    SOFT = 1.0,             -- the very first moment of that: an arm that has far to go sets off more softly, and a foot in the air doesn't stop dead. 0 = as before
 
     -- ----- how much a hit does -----
     HEALTH = 100,           -- what somebody can take. At 0 he is knocked out. How much each strike takes away: hurts, in the list below
@@ -41,6 +50,29 @@ F.set = {
     SHAKE = 1.0,            -- how much a hit shakes the camera (0 = not at all)
     KNOCK = 1.0,            -- how far a hit knocks them back: 1.5 = half as far again
     THROW = 4.8,            -- how hard the last hit throws them (metres per second)
+    FIGHT_BACK = 1,         -- people he has hit strike back, one at a time. 2 = twice as often, 0.5 = half as often, 0 = nobody does, and no counter
+    WARNING = 0.85,         -- from the sign to the blow it takes at least this long (seconds). Less than 0.75 is not possible
+    COUNTER = 1.5,          -- a counter takes away this much more than the same strike. 0 = no counter, and the button stays the game's
+    HARD = 1,               -- how hard they press: 0 = as it was before, one at a time and Y at any moment of the sign. 1 = the new normal: shorter pauses, now and then two
+                            -- at once, and Y only counts from the flash of the sign on. 2 = harder still
+    WINDOW = 0.55,          -- Y counts so long before the blow lands (seconds), with HARD = 1. Then the sign flashes up. Pressed sooner it is lost, and Y is dead for LOCK
+    WINDOW_HARD = 0.38,     -- the same with HARD = 2
+    LOCK = 0.35,            -- pressed too early: so long Y is dead, and the sign is grey (seconds). Pressed in that time it starts anew
+    DODGE = 2.6,            -- the dodge: how far he gets with it (metres), 2.2 to 3. 0 = no dodge
+    STAY = 0.12,            -- after a dodge he stands in his guard. Only if the stick is still held this long after it does he walk on (seconds). 0 = as before: he runs straight on
+    -- ----- the takedown: X and Y together, both bodies in one move, and he is out (batman_fight_takedown.luau) -----
+    TAKEDOWN = 1.0,         -- 0 = none
+    TAKE_KEY = "Z",         -- on the keyboard
+    TAKE_WEAK = 0.45,       -- on somebody who has this share of his strength left, or less
+    TAKE_AFTER = 5,         -- or on anybody after so many hits in a row, and then again after as many. 0 = only on somebody who is weak
+    TAKE_REACH = 2.6,       -- he has to be this near (metres)
+    TAKE_CLOSER = 0.20,     -- the camera comes this share of the way closer. 0 = it doesn't
+    TAKE_ASIDE = 36.0,      -- and swings round the two of them by so much, so that his cape doesn't hide them (degrees). 0 = it doesn't
+    TAKE_SLOW = 0.60,       -- how fast the game goes for a blink when the last hit of it lands. 1 = no slower
+    -- ----- the count on the screen, and slow motion on the last one -----
+    COUNT = 1.0,            -- how many hits in a row, on the right of the screen: how big. 0 = none (where and in which colour: batman_fight_show.luau)
+    SLOW = 0.35,            -- the hit that puts the last one of them down: the game goes this fast for a moment. 0 = never
+    SLOW_FOR = 1.1,         -- for so long (seconds), then it comes back
 }
 
 -- from, to: how far away somebody may be for it (metres). hurts: what it takes away of the 100 (HEALTH). power: how hard it hits, 1 = a full kick. back: how far they stumble (metres).
@@ -67,8 +99,14 @@ local CLOSE = { "cross", "spin_kick", "crescent", "flip_kick" }
 -- the game's own buttons that would get in the way
 local JUMP, HITS = 0xD9D0E1C0, { 0xB2F377E8, 0x215BD5F2, 0x72C288E6, 0xB5EEEFB7, 0x2277FAE9 }
 local WALK = { 0x4D8FB4C1, 0xFDA83190 }
+local ENTER = 0xCEFD9220                                                         -- get into a car: the counter has the same button
 
 -- d: what the main script lends: game, log, say, place, velocity, face, raycast, camera, stick, shake, between, protect, sound, clock, moves, air, impact
+-- the menu is open (it says so every second): then A is not the dodge
+local menu_open = nil
+if vise.events and vise.events.on then
+    pcall(vise.events.on, "batman:menu", function(p) menu_open = type(p) == "table" and p.open == true and vise.time.clock() or nil end)
+end
 function F.new(d)
     local S, M = F.set, d.moves
     for name, c in pairs(d.air) do M.clips[name] = c end
@@ -99,6 +137,12 @@ function F.new(d)
     end
     local fx = d.impact.new(d, first)                                            -- sparks, flash, dust, shaking, sounds
     f.fx = fx
+    local got, sides = pcall(require, "batman_sides")                            -- who is a robber and who is a victim, while there is a crime
+    if not got then sides = nil end
+    local show = d.show and d.show.new(d, first) or nil                          -- what is written on the screen: the count, the sign over somebody who strikes
+    f.show = show
+    local slow = show and show.slow or nil                                       -- slow motion
+    f.slow = slow
 
     -- ===== his own bones =====
     local names, clips = {}, {}
@@ -118,6 +162,12 @@ function F.new(d)
         shown[name], before[name] = { 0.0, 0.0, 0.0, 1.0 }, { 0.0, 0.0, 0.0, 1.0 }
         off[name] = { x = 0.0, y = 0.0, z = 0.0, vx = 0.0, vy = 0.0, vz = 0.0, on = false }
     end
+    local HIPS = { "skel_pelvis", "skel_spine_root" }
+    -- his fingers, each with its other side, and all the rest
+    local fingers, body_list = {}, {}
+    for _, name in ipairs(list) do
+        if string.find(name, "finger", 1, true) then fingers[name] = (string.gsub(name, "^skel_([lr])_", function(c) return c == "l" and "skel_r_" or "skel_l_" end)) else table.insert(body_list, name) end
+    end
     -- how high he is, and straight ahead. Left out, a turn of the game's own on this bone turned all of him round
     local root = { pos = { x = 0.0, y = 0.0, z = 0.0 }, rot = { x = 0.0, y = 0.0, z = 0.0, w = 1.0 } }
     f.rows.skel_root = root
@@ -136,6 +186,7 @@ function F.new(d)
             if (not b or b < 0) and f.rows[name] then
                 f.rows[name] = nil
                 for i = #list, 1, -1 do if list[i] == name then table.remove(list, i) end end
+                for i = #body_list, 1, -1 do if body_list[i] == name then table.remove(body_list, i) end end
                 log("fight: no " .. name .. " on this character")
             end
         end
@@ -145,6 +196,35 @@ function F.new(d)
     -- a name that isn't empty says nothing: for somebody who is gone the game still gives numbers, and all of them are 0
     local function alive(h) return vise.native.handle_valid(h) and game("ENTITY::DOES_ENTITY_EXIST", "h->b", h) ~= false end
     local function there(h) return vise.native.handle_valid(h) and game("PED::IS_PED_DEAD_OR_DYING", "h,b->b", h, true) ~= true end
+    -- is there a crime round here, with a robber who is still up (25 m)? Looked up four times a second. f.crooks: how many, f.crime: until when it counts as just over
+    local function crime(px, py, pz, dt)
+        if not sides or sides.n == 0 and not f.crooks then return end
+        f.crook_look = (f.crook_look or 0.0) - dt
+        if f.crook_look > 0.0 then return end
+        f.crook_look = 0.25
+        local n = 0
+        for h, p in pairs(sides.all()) do
+            if p.side == "foe" and not f.down[h] and alive(h) and there(h) then
+                local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
+                if x and (x - px) ^ 2 + (y - py) ^ 2 < 625.0 and math.abs(z - pz) < 8.0 then n = n + 1 end
+            end
+        end
+        f.crooks = n > 0 and n or nil
+        if n > 0 then f.crime = f.now + 15.0 end
+    end
+    -- somebody who has nothing to do with it, unless he goes for Batman himself or was hit already
+    local wild = {}
+    local function bystander(h, ped)
+        local rec = f.hurt[h]
+        if rec and rec.n > 0 then return false end
+        local w = wild[h]
+        if not w or w.till < f.now then
+            if not w then for k, v in pairs(wild) do if v.till < f.now - 5.0 then wild[k] = nil end end; w = {}; wild[h] = w end
+            w.till = f.now + 0.5
+            w.yes = first("combat") and game("PED::IS_PED_IN_COMBAT", "h,h->b", h, ped) == true
+        end
+        return not w.yes
+    end
     -- everybody around him, a few of them each frame: a full street never costs one long frame
     local scan, spare = nil, {}
     local function look(ped, px, py, pz, dt)
@@ -152,17 +232,17 @@ function F.new(d)
         if not scan then
             if f.look > 0.0 or not first("people") then return end
             f.look = f.last > 0.0 and 0.08 or 0.20
-            local one = game("VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32,h->h", 0, px, py, pz, S.LEAP + 1.0, ped)      -- nobody there: one question, and that is it
+            local one = game("VISE::_POOL_FIND_NEAREST", "i32,f32,f32,f32,f32,h->h", 0, px, py, pz, (f.crooks and math.max(S.LEAP, S.CROOK) or S.LEAP) + 1.0, ped)      -- nobody there: one question, and that is it
             local count = one and vise.native.handle_valid(one) and game("VISE::_POOL_SNAPSHOT", "i32->i32", 0) or 0
             if count <= 0 then f.near = 0; return end
             scan = { i = 0, count = math.min(count, 400), n = 0 }
         end
-        local r, last = S.LEAP + 1.0, math.min(scan.count, scan.i + 48)
+        local r, last = (f.crooks and math.max(S.LEAP, S.CROOK) or S.LEAP) + 1.0, math.min(scan.count, scan.i + 48)
         for i = scan.i, last - 1 do
             local h = game("VISE::_POOL_SNAPSHOT_AT", "i32,i32->h", 0, i)
             if h and h ~= ped and vise.native.handle_valid(h) then
                 local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
-                if x and (x - px) ^ 2 + (y - py) ^ 2 < r * r and math.abs(z - pz) < 1.6 and not f.down[h] and scan.n < 24
+                if x and (x - px) ^ 2 + (y - py) ^ 2 < r * r and math.abs(z - pz) < 1.6 and not f.down[h] and scan.n < 24 and not (sides and sides.of(h) == "victim")
                     and there(h) and game("PED::IS_PED_HUMAN", "h->b", h) ~= false
                     and game("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", h, false, false, false) ~= true
                     and game("PED::IS_PED_RAGDOLL", "h->b", h) ~= true then
@@ -203,9 +283,16 @@ function F.new(d)
             local p = f.people[i]
             local dx, dy = p.x - px, p.y - py
             local l = math.sqrt(dx * dx + dy * dy)
-            if l < (fighting and S.LEAP or S.REACH) and not f.down[p.h] and not (f.shut and f.shut[p.h] and f.shut[p.h] > f.now) then
+            local reach, round_ = fighting and S.LEAP or S.REACH, wide
+            if f.crooks and S.CROOK > 0.0 and sides.of(p.h) == "foe" then        -- a robber: from further away, and wherever he stands
+                reach = math.max(reach, S.CROOK)
+                if push <= 0.35 then round_ = 180.0 end
+            elseif S.CROWD ~= 0 and (f.crooks or (f.crime or 0.0) > f.now) and l < reach and bystander(p.h, ped) then
+                if f.crooks then reach = 0.0 else reach, round_ = math.min(reach, 2.0), math.min(round_, 30.0) end
+            end
+            if l < reach and not f.down[p.h] and not (f.shut and f.shut[p.h] and f.shut[p.h] > f.now) then
                 local off = l > 0.05 and math.deg(math.acos(clamp((dx * ax + dy * ay) / l, -1.0, 1.0))) or 0.0
-                if off <= wide then
+                if off <= round_ then
                     local cost = l + off * (push > 0.35 and 0.06 or 0.02)
                     if cost < best then best, who = cost, p end
                 end
@@ -304,7 +391,7 @@ function F.new(d)
         local i = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", h, vise.joaat("skel_root"))
         if i and i >= 0 then b.root = { pos = { x = 0.0, y = 0.0, z = 0.0 }, rot = { x = 0.0, y = 0.0, z = 0.0, w = 1.0 } }; b.rows.skel_root = b.root end
         b.whole = b.rows.skel_pelvis and b.rows.skel_spine_root and b.root and #b.list > 12
-        if #gone > 0 and not f.told_gone then f.told_gone = true; log("fight: some people have no " .. table.concat(gone, ", ") .. "; the rest of them is moved") end
+        if #gone > 0 and not f.told_gone then f.told_gone = true; log("fight: some people have no " .. string.sub(table.concat(gone, ", "), 1, 150) .. "; the rest of them is moved") end
         -- two in a row who only showed the few: the next one starts with them. Every fourth starts with all of it again
         if not b.whole or f.same and f.same.how == 2 and f.same.n >= 2 and f.same.n % 4 ~= 3 then few(b, true); b.try = b.whole and 3 or nil end
         f.flesh[h] = b
@@ -349,7 +436,7 @@ function F.new(d)
         if first("queue_them") then game("ENTITY::_SET_ENTITY_COORDS_NO_OFFSET_DEFERRED", "h,v3,b,b,b,f32->", h, x, y, z, false, true, true, -1.0); return true end
         return false
     end
-    local stagger                                                                -- further down
+    local stagger, come, plant, jerked                                           -- further down
     local function land(ped, px, py)
         local p, how = f.who, F.map[f.move]
         if not alive(p.h) or not there(p.h) or game("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", p.h, false, false, false) == true then return "nobody there any more" end
@@ -360,8 +447,9 @@ function F.new(d)
         if l > f.clip.marks.reach + 0.60 then return string.format("missed, %.1f m away", l) end
         dx, dy = f.dx, f.dy                                                      -- the way he came: that way they go
         local rec = left(p.h)
-        f.count, f.last = f.count + 1, S.LASTS
+        f.count, f.last, f.walked = f.count + 1, S.LASTS, nil
         f.struck = true
+        f.tell("hit", p.h, f.count)
         local had = rec.hp
         hurt(ped, p.h, rec, f.worth, f.final)
         if S.BAR then
@@ -370,7 +458,7 @@ function F.new(d)
             if b.head then _, _, top = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", p.h, b.head) end
             fx.bar(p.h, had / S.HEALTH, rec.hp / S.HEALTH, clamp((top or z + 0.65) - z, 0.35, 0.95) + 0.34, f.final)
         end
-        local power = how.power + (f.final and 0.3 or 0.0)
+        local power = how.power + (f.final and 0.3 or 0.0) + (f.counter and 0.2 or 0.0)
         -- seen past his own back the flash is only a glow round him
         local cam, seen = d.camera(), 1.0
         if cam then
@@ -397,6 +485,14 @@ function F.new(d)
             f.shook[p.h] = s
             pcall(vise.anim.pose.clear, p.h)
         end
+        if s.comes then                                                          -- he was about to strike back: that is over. His feet have further to go then
+            local k = -0.5 * s.comes.face
+            for side, o in pairs(s.comes.feet) do
+                local n = s.legs[side]
+                n[7], n[8], n[9], n[10] = mul(0.0, 0.0, math.sin(k), math.cos(k), o.q1, o.q2, o.q3, o.q4)
+            end
+        end
+        s.wide, s.comes = s.comes and 0.24 or nil, nil
         s.w0, s.fade, s.free, s.told, s.flinch, s.own = s.w or 0.0, nil, nil, nil, nil, nil
         s.from = s.w0 > (f.final and 0.3 or 0.05) and (f.final and 0.0 or 0.014) or nil      -- hit again before he stands: from the pose he is in
         if s.from then
@@ -427,6 +523,8 @@ function F.new(d)
         elseif b.try then b.try = nil; few(b, false) end                         -- and nothing came of that: all of it again
         if f.final then
             f.down[p.h] = { time = 0.0, renew = 9.0, look = 0.0, fly = { up = how.up or 1.0, kind = 0 } }
+            f.tell("out", p.h, f.count)
+            f.finish(ped, px, py, p.h, x, y, z)
             return "KNOCK-OUT"
         end
         if first("stand") then game("TASK::TASK_STAND_STILL", "h,i32->", p.h, 1900) end
@@ -442,6 +540,29 @@ function F.new(d)
         end
         stagger(p.h, s, 0.0)                                                     -- in this very picture, like the sparks
         return string.format("hit, takes %d", math.floor(f.worth + 0.5))
+    end
+
+    -- somebody is out: thrown that way, limp in the air, and kept down
+    local function out(ped, h, dx, dy, x, y, z, power, up)
+        local s = f.shook[h]
+        if not s then
+            s = { quats = {}, legs = { l = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }, r = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 } } }
+            f.shook[h] = s
+            pcall(vise.anim.pose.clear, h)
+        end
+        s.w0, s.fade, s.free, s.told, s.flinch, s.own, s.comes, s.wide = s.w or 0.0, nil, nil, nil, nil, nil, nil, nil
+        s.from = s.w0 > 0.3 and 0.0 or nil
+        if s.from then for _, q in pairs(s.quats) do q[5], q[6], q[7], q[8] = q[1], q[2], q[3], q[4] end; s.up0 = s.up end
+        s.time, s.clock, s.mir, s.turn = 0.0, 0.0, false, 1.0
+        s.dx, s.dy, s.x, s.y, s.z, s.power, s.belly, s.face = dx, dy, x, y, z, power, false, true
+        s.far, s.last = 1.1 * S.KNOCK, 0.30 + 0.28 * power
+        local _, _, gz = d.raycast(h, x, y, z + 0.2, x, y, z - 1.8, 17)
+        s.ground = gz or z - 1.0
+        s.rest, s.dust, s.wall, s.level, s.moved = z - s.ground, false, false, nil, nil
+        local reach = math.max(s.far, 2.4) + 0.35
+        local wx, _, _, room = d.raycast(h, x, y, z + 0.25, x + dx * reach, y + dy * reach, z + 0.25, 19)
+        s.room = wx and math.max(0.0, room - 0.33) or 99.0
+        f.down[h] = { time = 0.0, renew = 9.0, look = 0.0, fly = { up = up or 0.8, kind = 0 } }
     end
 
     -- ===== his legs =====
@@ -687,8 +808,9 @@ function F.new(d)
             end
         end
         local mine = s.quats
-        if step and body.root and mine.skel_l_thigh and mine.skel_r_thigh and mine.skel_l_calf and mine.skel_r_calf and mine.skel_l_foot and mine.skel_r_foot and mine.skel_pelvis then
-            local e = s.from and smooth(s.from / 0.10) or 1.0
+        if s.comes then plant(s, s.comes, mine, c, t, up)
+        elseif step and body.root and mine.skel_l_thigh and mine.skel_r_thigh and mine.skel_l_calf and mine.skel_r_calf and mine.skel_l_foot and mine.skel_r_foot and mine.skel_pelvis then
+            local e = s.from and smooth(s.from / (s.wide or 0.10)) or 1.0
             for side, leg in pairs(LEG) do
                 local x, y, z, qx, qy, qz, qw = recorded(c, t, s.mir, leg, up.raw)
                 local right, ahead, rise = step(side)                            -- how far this foot is still behind him, and how high
@@ -696,6 +818,7 @@ function F.new(d)
                 x, y, z = x + right, y + ahead, z + rise
                 if e < 1.0 then x, y, z = n[4] + (x - n[4]) * e, n[5] + (y - n[5]) * e, n[6] + (z - n[6]) * e end
                 n[1], n[2], n[3] = x, y, z
+                if s.wide and e < 1.0 then qx, qy, qz, qw = between(n[7], n[8], n[9], n[10], qx, qy, qz, qw, e) end
                 solve(leg, up.now, x, y, z, qx, qy, qz, qw, mine)
             end
         end
@@ -719,6 +842,7 @@ function F.new(d)
         local x, y = s.x + s.dx * far, s.y + s.dy * far
         local ax, ay = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
         if not ax or (ax - x) ^ 2 + (ay - y) ^ 2 > 2.0 then return false end     -- the game took him somewhere else: then he stays there
+        s.ax, s.ay = ax, ay
         local _, _, gz = d.raycast(h, x, y, s.ground + 1.2, x, y, s.ground - 1.0, 17)
         if not gz then return false end                                          -- an edge: not over it
         s.level = (s.level or gz) + (gz - (s.level or gz)) * 0.5
@@ -832,7 +956,7 @@ function F.new(d)
             return
         end
         s.time = s.time + dt
-        local hold = S.PAUSE * 1.3
+        local hold = S.PAUSE * 1.3 * (v.bite or 1.0)
         local te = math.max(0.0, s.time - hold)
         local t = 0.02 + math.min(s.time, hold) * 0.30 + te * 1.10
         local far = S.THROW * te * (1.0 - 0.25 * te)
@@ -924,6 +1048,7 @@ function F.new(d)
     -- something of his own (a batarang) has asked somebody to fall. From then on he isn't put anywhere or turned, and he is asked once more after the
     -- last time he was
     function f.let(h)
+        if sides and sides.of(h) == "foe" and f.disarm then sides.hurt(h); f.disarm(h) end
         f.loose[h] = f.loose[h] or { time = f.now }
         if f.shook[h] then f.shook[h].moved = false end
     end
@@ -936,9 +1061,10 @@ function F.new(d)
             end
         end
         for h, s in pairs(f.shook) do
-            if not alive(h) then lose(h) elseif not f.down[h] then stagger(h, s, dt) end
+            if not alive(h) then lose(h) elseif s.taken then s.taken(h, s, dt) elseif f.down[h] then elseif s.comes then come(h, s, dt) else stagger(h, s, dt) end
         end
         for h, s in pairs(f.down) do
+            if sides and not s.said then s.said = true; sides.out(h); if sides.of(h) == "foe" and f.disarm then f.disarm(h) end end      -- the crime wants to know who is out
             s.time, s.renew = s.time + dt, s.renew - dt
             local x, y = nil, nil
             if vise.native.handle_valid(h) then x, y = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true) end
@@ -958,9 +1084,10 @@ function F.new(d)
     -- Every bone goes on from where it is, as fast as it is moving, and is pulled into the new move. Nothing starts from a still picture
     local PULL = 21.0 * S.BLEND * math.sqrt(S.SPEED)
     local function play(ped, c, mir, again, px, py, pz)
+        if f.take and f.take.now then f.take.over("he goes on") end              -- the end of a takedown, cut off by the next thing
         for _, name in ipairs(list) do
             local o = off[name]
-            o.on = false
+            o.on, o.done = false, nil
             if again then
                 local q, e = shown[name], before[name]
                 local nx, ny, nz, nw = M_turn(c, name, 0.0, mir)
@@ -971,6 +1098,7 @@ function F.new(d)
                 local v = math.sqrt(vx * vx + vy * vy + vz * vz)
                 k = v > 12.0 and 12.0 / v or 1.0
                 o.x, o.y, o.z, o.vx, o.vy, o.vz, o.on = ax, ay, az, vx * k, vy * k, vz * k, true
+                o.big = S.SOFT > 0.0 and 0.72 * math.min(1.0, S.SOFT) * math.min(1.0, math.sqrt(ax * ax + ay * ay + az * az) / 1.8) or 0.0
             end
         end
         local _, _, up = M_hips(c, 0.0, mir)
@@ -989,12 +1117,40 @@ function F.new(d)
             leg.up = clamp((from[3] - (f.level or pz - 1.0) - 0.22) / 0.15, 0.0, 1.0)
             local rx, ry = from[1] - px, from[2] - py
             leg.rx, leg.ry, leg.rz = rx * ch + ry * sh, -rx * sh + ry * ch, from[3] - pz
+            leg.kx = nil
+            local low = from[3] - (f.level or pz - 1.0) > 0.145 and 0.8 or 0.0      -- only a little off the ground: that isn't standing either
+            if again and math.max(leg.up, low) > 0.0 and leg.vx and S.SOFT > 0.0 then
+                local vx, vy, vz = leg.vx - f.vx * leg.up, leg.vy - f.vy * leg.up, leg.vz
+                local v = math.sqrt(vx * vx + vy * vy + vz * vz)
+                local k = math.min(1.0, S.SOFT) * math.max(leg.up, low) * (v > 8.0 and 8.0 / v or 1.0)
+                leg.kx, leg.ky, leg.kz = vx * k, vy * k, vz * k
+            end
         end
         LEG.l.q, LEG.r.q, f.aside, f.left = nil, nil, nil, nil
-        f.waits = 0.0
+        f.waits, f.safe = 0.0, false
         f.clip, f.mir, f.time, f.since, f.h0, f.turn, f.turned = c, mir, 0.0, 0.0, f.heading, 0.0, 0.0
         f.lift, f.ex, f.ey, f.ez, f.swung, f.touched, f.whoosh = 0.0, 0.0, 0.0, 0.0, false, false, false
         f.home_x, f.home_y = M_hips(c, 0.0, mir)
+    end
+    -- Most moves are in full swing in their first picture. What he starts with is the speed he has less the speed the move has there, or the arms would be
+    -- off at that speed out of a standstill. rate: how fast the move runs at its beginning
+    local function set_off(rate)
+        if S.SOFT <= 0.0 then return end
+        local c, mir, k = f.clip, f.mir, math.min(1.0, S.SOFT) * rate / 0.02
+        for _, name in ipairs(list) do
+            local o = off[name]
+            if o.on and c.bones[name] then
+                local x, y, z, w = M_turn(c, name, 0.0, mir)
+                local a, b, d1, e = M_turn(c, name, 0.02, mir)
+                local vx, vy, vz = F.log(mul(a, b, d1, e, -x, -y, -z, w))
+                o.vx, o.vy, o.vz = o.vx - vx * k, o.vy - vy * k, o.vz - vz * k
+                local v = math.sqrt(o.vx * o.vx + o.vy * o.vy + o.vz * o.vz)
+                if v > 14.0 then o.vx, o.vy, o.vz = o.vx * 14.0 / v, o.vy * 14.0 / v, o.vz * 14.0 / v end
+            end
+        end
+        local _, _, u0 = M_hips(c, 0.0, mir)
+        local _, _, u1 = M_hips(c, 0.02, mir)
+        f.up_v = f.up_v - (u1 - u0) * k
     end
     -- which way round: with the foot in front that is in front already
     local function round(c)
@@ -1041,13 +1197,78 @@ function F.new(d)
         end
         return can[math.random(1, math.max(1, #can))] or "cross"
     end
+    -- after a blow he has slipped: always a heavy one
+    local REPLY = { "cross", "spin_kick", "cross", "crescent" }
+    local function reply(l)
+        for _ = 1, #REPLY do
+            f.replied = (f.replied or 0) % #REPLY + 1
+            local move = REPLY[f.replied]
+            if l >= F.map[move].from then f.fist = 0; return move end
+        end
+        return "cross"
+    end
     local function not_him(h)                                                    -- for half a second
         f.shut = f.shut or {}
         for k, till in pairs(f.shut) do if till < f.now then f.shut[k] = nil end end
         f.shut[h] = f.now + 0.5
         return false
     end
-    local function begin(ped, px, py, pz, p)
+    -- Something thin in the way, far metres from him: is there room past it, close by on one side? As wide as he is, at his hips and at his chest.
+    -- It gives the place from which the straight line to them would go past it, how far it is until he is beside it, and the side
+    local function past(ped, px, py, pz, p, ux, uy, l, far)
+        if far < 0.6 or l - far < 1.1 then return nil end                        -- it touches him already, or them
+        local h = game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped) or 0.0
+        local side = -math.sin(h) * uy - math.cos(h) * ux > 0.0 and -1.0 or 1.0      -- first the side he looks to. 1 = left
+        local zm = pz + (p.z - pz) * far / l
+        for _, wide in ipairs({ S.ROUND, S.ROUND * 0.7, S.ROUND + 0.35 }) do      -- with room for his arms, else a tighter gap, else round something thicker
+            for _, k in ipairs({ side, -side }) do
+                local x, y = px + ux * far - uy * k * wide, py + uy * far + ux * k * wide
+                local e = 0.5 / math.max(0.6, math.sqrt((p.x - x) ^ 2 + (p.y - y) ^ 2))      -- the last half metre is where they stand
+                local ex, ey = p.x + (x - p.x) * e, p.y + (y - p.y) * e
+                local function clear(off, up)
+                    local ox, oy = -uy * off, ux * off
+                    return not d.raycast(ped, px + ox, py + oy, pz + up, x + ox, y + oy, zm + up, 19) and not d.raycast(ped, x + ox, y + oy, zm + up, ex + ox, ey + oy, p.z + up, 19)
+                end
+                local free = clear(0.0, -0.35)
+                for i = -3, 3 do free = free and clear(0.09 * i, 0.3) end        -- closer together than a post is wide: nothing slips through between two of them
+                if free then
+                    local _, _, g0 = d.raycast(ped, px, py, pz + 0.3, px, py, pz - 2.2, 17)
+                    local _, _, g1 = d.raycast(ped, x, y, zm + 0.6, x, y, zm - 2.4, 17)
+                    if g1 and (not g0 or math.abs(g1 - g0) < 0.6) then
+                        local vx, vy, there_ = p.x - x, p.y - y, math.sqrt(far * far + wide * wide)
+                        local n = math.sqrt(vx * vx + vy * vy)
+                        return p.x - vx / n * (n + there_), p.y - vy / n * (n + there_), there_, k
+                    end
+                end
+            end
+        end
+        return nil
+    end
+    -- The ground on the way to a robber, looked at every half metre. at(s): the place s metres on. A step up or down is fine, and a place without
+    -- ground too if it is over right away: a gutter, a grate. Not a hole, not an edge. True and how much higher they stand, or false and what is wrong
+    local function walkable(ped, pz, tz, at, l, g)
+        local n, was, gap = math.max(1, math.ceil((l - 1.0) / 0.5)), g, false
+        local function ground(s)
+            local x, y = at(s)
+            local top = pz + (tz - pz) * s / l
+            local _, _, z = d.raycast(ped, x, y, top + 0.6, x, y, top - 2.4, 17)
+            return z, z ~= nil and math.abs(z - was) <= S.STEPS
+        end
+        for i = 1, n do
+            local s = (l - 1.0) * i / n
+            local z, fine = ground(s)
+            if fine then was, gap = z, false
+            else
+                local _, before = ground(s - 0.25)
+                local _, after = ground(s + 0.25)
+                if gap or not (before or after) or i == n and not (before and after) or z and z > was then return false, string.format("%s, %.1f m on", z and string.format("%+.1f m", z - was) or "none", s) end
+                gap = true
+            end
+        end
+        if math.abs(was - g) > 1.55 then return false, string.format("%+.1f m in all", was - g) end
+        return true, was - g
+    end
+    local function begin(ped, px, py, pz, p, counter)                            -- counter: somebody struck at him, and he was faster
         -- the list can be older than a throw: he is gone by now, or a batarang has put him on the ground
         if not alive(p.h) or f.loose[p.h] or game("PED::IS_PED_RAGDOLL", "h->b", p.h) == true then return not_him(p.h) end
         local x, y = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", p.h, true)     -- where they are now, not where they were at the last look around
@@ -1057,23 +1278,61 @@ function F.new(d)
         local rec = left(p.h)
         -- something in between, a car too, or no ground there: then not this one
         local limit = nil
+        local crook = not f.on and not counter and f.crooks and S.CROOK > 0.0 and sides.of(p.h) == "foe"      -- the first strike at a robber
+        local fx_, fy_, bend, rise = px, py, nil, nil
         if l > 1.4 then
-            local shut = false
+            local shut, why = false, "something is in between"
             local hx, _, _, reach = d.raycast(ped, px, py, pz + 0.3, p.x, p.y, p.z + 0.3, 19)
             if hx then limit = math.max(0.0, reach - 0.6); shut = l - 1.2 - limit > 0.6 end
-            shut = shut or d.raycast(ped, px, py, pz - 0.35, p.x, p.y, p.z - 0.35, 2) ~= nil      -- the bonnet of a car
+            if shut and crook and S.ROUND > 0.0 then
+                local sx, sy, till, side = past(ped, px, py, pz, p, dx / l, dy / l, l, reach + 0.12)
+                if sx then
+                    shut, limit, fx_, fy_, bend = false, nil, sx, sy, { px - sx, py - sy, till }
+                    f.rounds = (f.rounds or 0) + 1
+                    if f.rounds <= 20 then log(string.format("fight: something thin %.1f m away, he goes past it on the %s", reach, side > 0.0 and "left" or "right")) end
+                end
+            end
+            if not shut and not bend and d.raycast(ped, px, py, pz - 0.35, p.x, p.y, p.z - 0.35, 2) ~= nil then shut, why = true, "a car is in between" end      -- its bonnet
             local _, _, gz = d.raycast(ped, px, py, pz + 0.3, px, py, pz - 2.2, 17)
             for i = 1, l > 2.6 and 2 or 1 do
                 local k = (i == 1 and l - 1.0 or (l - 1.0) * 0.5) / l
                 local _, _, z = d.raycast(ped, px + dx * k, py + dy * k, pz + 0.6, px + dx * k, py + dy * k, pz - 2.4, 17)
-                shut = shut or not z or gz and math.abs(z - gz) > 1.2
+                if not shut and (not z or gz and math.abs(z - gz) > 1.2) then
+                    shut, why = true, "the ground isn't the same there"
+                    if crook and S.STEPS > 0.0 and gz then                       -- a curb, a gutter? Then he goes, and otherwise it says what it is
+                        local ax, ay = p.x - fx_, p.y - fy_
+                        local far = math.sqrt(ax * ax + ay * ay)
+                        local fine, what = walkable(ped, pz, p.z, function(s)
+                            if bend and s < bend[3] then local q = 1.0 - s / bend[3]; return fx_ + ax * s / far + bend[1] * q, fy_ + ay * s / far + bend[2] * q end
+                            return fx_ + ax * s / far, fy_ + ay * s / far
+                        end, far, gz)
+                        if fine then
+                            shut, rise = false, what
+                            f.steps = (f.steps or 0) + 1
+                            if f.steps <= 20 then log(string.format("fight: a step or a gutter on the way, he goes all the same (%s in the middle or at the end, %+.1f m in all)", z and string.format("%+.1f m", z - gz) or "no ground", what)) end
+                        else why = why .. " (" .. tostring(what) .. ")" end
+                        break
+                    end
+                end
             end
-            if shut then return not_him(p.h) end
+            if shut then
+                f.shuts = (f.shuts or 0) + 1
+                if f.shuts <= 20 then log(string.format("fight: not at that one, %.1f m away: %s", l, why)) end
+                if crook then f.barred = true end
+                return not_him(p.h)
+            end
         end
+        if bend then                                                             -- from here on as if he had set off from there; strike() brings him over to that line
+            dx, dy = p.x - fx_, p.y - fy_
+            l = math.sqrt(dx * dx + dy * dy)
+        end
+        f.bend, f.barred, f.gap = bend, nil, rise and 0.0 or nil
         -- the strike that takes the last of what he has left is the knock-out, and that is another choice of moves
         local flown, fist, closed = f.flown, f.fist, f.closed
-        local move = F.play and F.play(l, false) or pick(l, false)
-        local final = rec.hp - worth(move) <= 0.08 * S.HEALTH                    -- a last crumb of it doesn't keep anybody on his feet
+        local move = F.play and F.play(l, false) or counter and l < 2.0 and reply(l) or pick(l, false)
+        local more = counter and math.max(1.0, S.COUNTER) or 1.0
+        local unseen = f.blind and f.blind(p.h, p.x, p.y, p.z) and true or false        -- he stands in smoke and never sees it coming: one strike is enough
+        local final = unseen or rec.hp - worth(move) * more <= 0.08 * S.HEALTH          -- a last crumb of it doesn't keep anybody on his feet
         if final then
             f.flown, f.fist, f.closed = flown, fist, closed
             move = F.play and F.play(l, true) or pick(l, true)
@@ -1088,9 +1347,13 @@ function F.new(d)
             f.level = gz or pz - 1.0
             f.rest = clamp(pz - f.level - 1.0, -0.03, 0.05)
         end
-        f.ground, f.edge, f.told_at, f.late = f.level, nil, nil, 0
+        f.ground, f.edge, f.told_at, f.late = f.level + (rise or 0.0) * 0.5, nil, nil, 0
         play(ped, c, mir, again, px, py, pz)
-        f.older, f.move, f.final, f.limit, f.phase, f.worth = f.move, move, final, limit, "strike", worth(move)
+        f.older, f.move, f.final, f.limit, f.phase, f.worth = f.move, move, final, limit, "strike", worth(move) * more
+        f.counter = counter
+        if unseen then log("fight: he strikes out of the smoke, that one didn't see him") end
+        if f.foe and f.foe.h == p.h then f.foe.struck = f.foe.struck or "he is struck first" end      -- he stops what he was about to do
+        if f.second and f.second.h == p.h then f.second.struck = f.second.struck or "he is struck first" end
         f.who = { h = p.h, x = p.x, y = p.y, z = p.z, ox = 0.0, oy = 0.0 }       -- his own note of who it is: the list of people is written anew all the time
         f.own, f.hand = nil, mk.kind ~= "victim" and mk.tip and string.sub(mk.tip, 2, 2) == "H"
         f.limb = mk.tip and ((string.sub(mk.tip, 1, 1) == "L") ~= mir and "l" or "r")
@@ -1111,12 +1374,13 @@ function F.new(d)
         local slow = f.lands / mk.hit
         f.ta = slow <= 1.06 and 1.0 or clamp((mk.kind == "air" and 0.50 or 0.55) * slow, 0.30, 0.72)
         f.tk = f.ta >= 1.0 and 1.0 or clamp((0.95 * slow - f.ta) / (1.0 - f.ta), 1.0, 3.0)
+        if again then set_off(mk.hit * f.ta / f.lands) end
         local function when(part)                                                -- and when it gets to that part of it
             local lo, hi = 0.0, 1.0
             for _ = 1, 14 do local m = (lo + hi) * 0.5; if f.ta * m + (1.0 - f.ta) * m ^ f.tk < part then lo = m else hi = m end end
             return hi
         end
-        f.x0, f.y0 = px, py
+        f.x0, f.y0 = fx_, fy_
         f.dx, f.dy = l > 0.1 and dx / l or -math.sin(f.h0), l > 0.1 and dy / l or math.cos(f.h0)
         -- the way he is moving already goes over into it
         local ahead, aside = f.vx * f.dx + f.vy * f.dy, f.vx * f.dy - f.vy * f.dx
@@ -1151,7 +1415,7 @@ function F.new(d)
         end
         f.real, f.after, f.hold, f.hit, f.out, f.queue, f.press, f.struck = 0.0, 0.0, 0.0, false, nil, 0.0, nil, false
         if not f.on then f.w, f.ramp = 0.0, 0.0 end
-        f.on = true
+        f.on, f.bite = true, nil
         f.number = (f.number or 0) + 1
         f.dist = l
         f.last = math.max(f.last, 1.5)
@@ -1167,6 +1431,8 @@ function F.new(d)
         local c = clips.guard
         play(ped, c, round(c), true, px, py, pz)
         LEG.l.a, LEG.l.b, LEG.l.free, LEG.r.a, LEG.r.b, LEG.r.free = 0.02, 0.26, false, 0.12, 0.38, false
+        for _, leg in pairs(LEG) do if leg.kx then leg.a = leg.a * 0.15 end end      -- one that is up comes down at once
+        if S.SOFT > 0.0 then f.since = f.dt or 0.0 end                           -- this frame counts already, or his feet would stand still for one
         f.phase, f.hold = "guard", 0.0
     end
 
@@ -1175,6 +1441,7 @@ function F.new(d)
         if f.on and f.phase == "strike" and not f.hit then log(string.format("fight: %d. %s stopped after %.2f of %.2f s: %s", f.number, f.move, f.real, f.lands, why or "?")) end
         if f.on then log(string.format("fight: moved in %d frames, never more than %.2f m behind", f.put or 0, f.lag or 0.0)); f.lag, f.put, f.own = nil, nil, nil end
         if f.on and f.odd then log(string.format("fight: turned the wrong way in %d frames, the worst by %.0f degrees, his own heading jumped by %.0f", f.odd, f.odd_most, f.odd_own)); f.odd = nil end
+        if f.on and f.phase == "take" and f.take then f.take.over(why or "something else") end
         if f.on and f.ped and vise.native.handle_valid(f.ped) then
             if math.abs(f.yaw) > 0.05 and not (f.aside and f.aside ~= 0.0) then  -- he goes on the way he looks, and nothing counts that turn twice
                 d.face(f.ped, f.heading)
@@ -1183,9 +1450,9 @@ function F.new(d)
                     a.x, a.y, a.z, a.w = q[1], q[2], q[3], q[4]
                 end
             end
-            if f.phase == "strike" and not f.hit then d.velocity(f.ped, 0.0, 0.0, 0.0) end      -- and the speed of a cut-off leap stays behind
+            if (f.phase == "strike" or f.phase == "dodge" or f.phase == "take") and not f.hit then d.velocity(f.ped, 0.0, 0.0, 0.0) end      -- and the speed of a cut-off leap stays behind
         end
-        f.aside, f.left = nil, nil
+        f.aside, f.left, f.safe, f.dodge.run, f.dodge.spot, f.dodge.walked = nil, nil, false, nil, nil, nil
         f.on, f.w, f.ramp, f.out, f.who, f.level, f.queue, f.press, f.yaw, f.hems = false, 0.0, 0.0, nil, nil, nil, 0.0, nil, 0.0, nil
     end
 
@@ -1246,6 +1513,8 @@ function F.new(d)
     -- does he really look the way he is told? From hip to hip, as it was drawn last
     local function check(ped)
         if not f.told_x or f.w < 0.99 then return end
+        f.looks = (f.looks or 0) + 1
+        if f.looks % 3 ~= 0 then return end                                      -- every third frame is enough for that
         if not f.hip_l then
             f.hip_l = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", ped, vise.joaat("skel_l_thigh"))
             f.hip_r = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", ped, vise.joaat("skel_r_thigh"))
@@ -1276,7 +1545,7 @@ function F.new(d)
             if not f.whoosh and f.way > 1.8 and f.real > f.lands * 0.35 and not f.swung then f.whoosh = true; fx.cue("leap") end
         else                                                                     -- the hit bites for a moment, then he goes on
             f.after = f.after + dt
-            f.time = math.min(c.seconds, f.time + dt * mk.post * S.SPEED * S.RECOVER * (0.06 + 0.94 * smooth((f.after - (f.struck and S.PAUSE * (f.final and 1.7 or 1.0) or 0.0)) / 0.06)))
+            f.time = math.min(c.seconds, f.time + dt * mk.post * S.SPEED * S.RECOVER * (0.06 + 0.94 * smooth((f.after - (f.struck and S.PAUSE * (f.final and 1.7 or 1.0) * (f.bite or 1.0) or 0.0)) / 0.06)))
             if mk.down > 0.0 and not f.touched and f.time > mk.down then f.touched = true; fx.puff(f.x or px, f.y or py, f.level or pz - 1.0, 0.8, 0.8) end
             if walks and f.time > (mk.down > 0.0 and mk.down + 0.02 or math.min(mk.hit + 0.22, f.clip.seconds - 0.01)) then f.out = f.out or 0.24
             elseif f.time >= c.seconds - 0.001 and not f.out then ready(ped, px, py, pz) end
@@ -1287,6 +1556,7 @@ function F.new(d)
         if f.out and f.ramp <= 0.0 then f.stop(); return end
         check(ped)
         if f.out or f.phase == "guard" then                                      -- from here on the game carries him, not this
+            if f.dodge.spot and not f.out and f.phase == "guard" and f.rest_here(ped, px, py, pz, dt) then return end
             f.level, f.x, f.y, f.z = f.out and nil or f.level, px, py, pz
             look_there(ped, dt, true)
             return
@@ -1358,11 +1628,19 @@ function F.new(d)
         local go = f.lands * u * (1.0 - u) * (1.0 - u)
         local x = f.x0 + (f.tx - f.x0) * s + f.gx * go + hx * ch - hy * sh
         local y = f.y0 + (f.ty - f.y0) * s + f.gy * go + hx * sh + hy * ch
+        if f.bend and u < 1.0 then                                               -- past a lamp post: from where he stood over to the line beside it, and from there straight at them
+            local b = f.bend
+            local q = s / clamp(b[3] / math.max(0.1, f.way), 0.05, 0.80)         -- 1 = beside it. The two straight pieces that were looked at, and only the corner is round
+            local k = q < 0.8 and 1.0 - q or q < 1.2 and (1.2 - q) ^ 2 / 0.8 or 0.0
+            x, y = x + b[1] * k, y + b[2] * k
+        end
         if f.edge then x, y = f.edge[1], f.edge[2]
         else
             local _, _, gz = d.raycast(ped, x, y, f.level + 1.35, x, y, f.level - 1.6, 17)
-            if not gz or math.abs(gz - f.ground) > 1.3 then f.edge = { px, py }; x, y = px, py      -- over an edge or up a wall: stay on this side of it
-            else f.level = f.level + (gz - f.level) * (1.0 - math.exp(-16.0 * dt)) end             -- a kerb is a slope to him, not a jump
+            local step = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+            if f.gap and not f.hit and (not gz or gz < f.level - S.STEPS) and f.gap < 0.9 then f.gap = f.gap + step      -- over the gutter that was looked at before
+            elseif not gz or math.abs(gz - f.ground) > 1.3 then f.edge = { px, py }; x, y = px, py      -- over an edge or up a wall: stay on this side of it
+            else f.gap, f.level = f.gap and 0.0, f.level + (gz - f.level) * (1.0 - math.exp(-16.0 * dt)) end             -- a kerb is a slope to him, not a jump
         end
         f.x, f.y, f.z = x, y, f.level + 1.0 + f.rest
         move_to(ped, px, py, pz, x, y, f.z, dt)
@@ -1436,14 +1714,17 @@ function F.new(d)
     -- the turns of all his bones for this picture. Called while the cape is worked out, so both go out together
     function f.write()
         local c, t, dt, mir = f.clip, f.time, f.dt or 0.0, f.mir
-        local fade = math.exp(-PULL * dt)
+        local fade, soft = math.exp(-PULL * dt), f.since < 0.22 and math.exp(-f.since / 0.05) or 0.0
         for _, name in ipairs(list) do
-            local x, y, z, w = M_turn(c, name, t, mir)
             local o = off[name]
+            if o.done == c and o.mir == mir then continue end                    -- a finger that is where it stays in this move
+            local x, y, z, w = M_turn(c, name, t, mir)
             if o.on then
-                local jx, jy, jz = o.vx + PULL * o.x, o.vy + PULL * o.y, o.vz + PULL * o.z
+                local P, fade = PULL, fade
+                if soft > 0.0 and o.big and o.big > 0.02 then P = PULL * (1.0 - o.big * soft); fade = math.exp(-P * dt) end
+                local jx, jy, jz = o.vx + P * o.x, o.vy + P * o.y, o.vz + P * o.z
                 o.x, o.y, o.z = (o.x + jx * dt) * fade, (o.y + jy * dt) * fade, (o.z + jz * dt) * fade
-                o.vx, o.vy, o.vz = (o.vx - PULL * jx * dt) * fade, (o.vy - PULL * jy * dt) * fade, (o.vz - PULL * jz * dt) * fade
+                o.vx, o.vy, o.vz = (o.vx - P * jx * dt) * fade, (o.vy - P * jy * dt) * fade, (o.vz - P * jz * dt) * fade
                 local a = math.sqrt(o.x * o.x + o.y * o.y + o.z * o.z)
                 if a > 0.001 then
                     local k = math.sin(a * 0.5) / a
@@ -1453,23 +1734,43 @@ function F.new(d)
             local q, e = shown[name], before[name]
             e[1], e[2], e[3], e[4] = q[1], q[2], q[3], q[4]
             q[1], q[2], q[3], q[4] = x, y, z, w
+            if fingers[name] then
+                local a = f.rows[name].rot
+                a.x, a.y, a.z, a.w = x, y, z, w
+                if not o.on and not c.bones[mir and fingers[name] or name] then
+                    if e[1] == x and e[2] == y and e[3] == z then o.done, o.mir = c, mir end
+                end
+            end
         end
         local mx, my, raw = M_hips(c, t, mir)
         raw = raw + f.lift
-        local j = f.up_v + PULL * f.up_off
-        f.up_off, f.up_v = (f.up_off + j * dt) * fade, (f.up_v - PULL * j * dt) * fade
+        local P = soft > 0.0 and S.SOFT > 0.0 and PULL * (1.0 - 0.6 * math.min(1.0, S.SOFT) * soft) or PULL
+        local j = f.up_v + P * f.up_off
+        if P ~= PULL then fade = math.exp(-P * dt) end
+        f.up_off, f.up_v = (f.up_off + j * dt) * fade, (f.up_v - P * j * dt) * fade
         local up = raw + f.up_off
         f.up_was, f.up = f.up or up, up
         if f.hand and f.phase == "strike" and f.ex * f.ex + f.ey * f.ey + f.ez * f.ez > 1e-5 then
             local ch, sh = math.cos(f.heading), math.sin(f.heading)
             stretch(f.limb, up, f.ex * ch + f.ey * sh, -f.ex * sh + f.ey * ch, f.ez)
         end
+        if f.phase == "take" and f.take and f.take.now and math.abs(f.take.lift or 0.0) > 0.01 and (f.take.hold or 0.0) > 0.01 then      -- the other one stands higher or lower
+            local z = f.take.lift * f.take.hold
+            stretch("l", up, 0.0, 0.0, z)
+            stretch("r", up, 0.0, 0.0, z)
+        end
+        if f.phase == "hurt" then jerked() end
         -- his legs last: whatever happens above them, the feet stand where they stand
         local ch, sh, sq, cq = math.cos(f.heading), math.sin(f.heading), math.sin(f.heading * 0.5), math.cos(f.heading * 0.5)
         local flying = f.phase == "strike" and not f.hit
         for _, leg in pairs(LEG) do
             local x, y, z, qx, qy, qz, qw = recorded(c, t, mir, leg, raw)
             local e = smooth((f.since - leg.a) / (leg.b - leg.a))
+            local v = (f.phase == "dodge" or f.phase == "take") and leg.on and f.dodge or nil
+            if v then                                                            -- it comes down where he will stand, even if he isn't quite there yet
+                local m = smooth((f.since - leg.on + 0.12) / 0.12)
+                x, y = x + (v.rx * ch + v.ry * sh) * m, y + (-v.rx * sh + v.ry * ch) * m
+            end
             if flying and not leg.free or e < 1.0 then
                 -- its next place: where the move has it once he has arrived. In the air it doesn't stand, it stays with him
                 local a, h1, hx, hy = leg.from, f.h0 + f.turn, x, y
@@ -1489,9 +1790,19 @@ function F.new(d)
                 local far = math.sqrt((bx - a[1]) ^ 2 + (by - a[2]) ^ 2)
                 local rise = leg.free and 0.0 or math.min(0.20, 0.03 + 0.16 * far) * clamp(far / 0.08, 0.0, 1.0) * 4.0 * e * (1.0 - e)
                 local ax, ay, az = a[1], a[2], a[3]
+                if v and f.phase == "dodge" and leg.up <= 0.0 and leg.a > 0.0 then      -- he pushes off: the heel comes up, the toes stay
+                    local m = smooth(f.since / (leg.a + 0.04))
+                    az = az + 0.09 * m
+                    m = 0.35 * m * (1.0 - e)
+                    rx, ry, rz, rw = mul(-math.sin(m), 0.0, 0.0, math.cos(m), rx, ry, rz, rw)
+                end
                 if leg.up > 0.0 then
                     ax, ay = ax + (f.x + leg.rx * ch - leg.ry * sh - ax) * leg.up, ay + (f.y + leg.rx * sh + leg.ry * ch - ay) * leg.up
                     az = az + (f.z + leg.rz - az) * leg.up
+                end
+                if leg.kx and f.since < 0.16 then
+                    local go = f.since * (1.0 - f.since / 0.16) ^ 2
+                    ax, ay, az = ax + leg.kx * go, ay + leg.ky * go, math.max(math.min(az, f.z - 0.90), az + leg.kz * go)
                 end
                 bx, by, bz = ax + (bx - ax) * e, ay + (by - ay) * e, az + (bz - az) * e + rise * (1.0 - leg.up)
                 -- it leaves the ground heel first
@@ -1506,18 +1817,29 @@ function F.new(d)
             if leg.side == f.limb and not f.hand and f.phase == "strike" then    -- the foot that kicks goes where it has to
                 x, y, z = x + f.ex * ch + f.ey * sh, y - f.ex * sh + f.ey * ch, z + f.ez
             end
+            local tx, ty, tz = x, y, z
             x, y, z = solve(leg, up, x, y, z, qx, qy, qz, qw)
+            if v and e < 0.9 then                                                -- further than his leg is long: from there on it comes along
+                local k = 1.0 / (1.0 - e)
+                tx, ty, tz = (x - tx) * k, (y - ty) * k, (z - tz) * k
+                if tx * tx + ty * ty + tz * tz > 0.0009 then
+                    local a = leg.from
+                    a[1], a[2], a[3] = a[1] + tx * ch - ty * sh, a[2] + tx * sh + ty * ch, a[3] + tz
+                end
+            end
             local n = leg.now
+            local ox, oy, oz = n[1], n[2], n[3]
             n[1], n[2], n[3] = f.x + x * ch - y * sh, f.y + x * sh + y * ch, f.z + z
+            if dt > 0.0 then leg.vx, leg.vy, leg.vz = (n[1] - ox) / dt, (n[2] - oy) / dt, (n[3] - oz) / dt end
             n[4], n[5], n[6], n[7] = mul(0.0, 0.0, sq, cq, qx, qy, qz, qw)
         end
-        for _, name in ipairs(list) do
+        for _, name in ipairs(body_list) do
             local q, r = shown[name], f.rows[name].rot
             r.x, r.y, r.z, r.w = q[1], q[2], q[3], q[4]
         end
         -- the turn the game doesn't know of
         local yx, yw = math.sin(f.yaw * 0.5), math.cos(f.yaw * 0.5)
-        for _, name in ipairs({ "skel_pelvis", "skel_spine_root" }) do
+        for _, name in ipairs(HIPS) do
             local q, r = shown[name], f.rows[name].rot
             r.x, r.y, r.z, r.w = mul(0.0, 0.0, yx, yw, q[1], q[2], q[3], q[4])
         end
@@ -1566,6 +1888,7 @@ function F.new(d)
         local fresh = not f.hems
         if fresh then f.hems = { {}, {}, {} } end
         local floor = (f.level or f.z - 1.0) + 0.03
+        local low = f.phase == "dodge"                                           -- in a dodge it stays low, like him: heavier, and never for long over his shoulders
         for i, p in ipairs(f.hems) do
             local s = i - 2
             local bx, by, bz = c1 + X1 * s * 0.30 - Y1 * 0.14 - Z1 * 1.12, c2 + X2 * s * 0.30 - Y2 * 0.14 - Z2 * 1.12, c3 + X3 * s * 0.30 - Y3 * 0.14 - Z3 * 1.12
@@ -1581,8 +1904,8 @@ function F.new(d)
             for k = 1, n do
                 local g = k / n
                 local tx, ty, tz = a0 + (ax - a0) * g, a1 + (ay - a1) * g, a2 + (az - a2) * g
-                local drag = math.exp(-2.6 * h)
-                p.vx, p.vy, p.vz = p.vx * drag, p.vy * drag, (p.vz - 8.5 * h) * drag
+                local drag = math.exp((low and -4.0 or -2.6) * h)
+                p.vx, p.vy, p.vz = p.vx * drag, p.vy * drag, (p.vz - (low and (p.z > tz - 0.25 and 24.0 or 14.0) or 8.5) * h) * drag
                 -- the cloth has some will of its own: back to how it hangs
                 p.vx, p.vy, p.vz = p.vx + (bx - p.x) * 16.0 * h, p.vy + (by - p.y) * 16.0 * h, p.vz + (bz - p.z) * 16.0 * h
                 local x, y, z = p.x + p.vx * h, p.y + p.vy * h, p.z + p.vz * h
@@ -1612,6 +1935,1251 @@ function F.new(d)
         return f.hems
     end
 
+    -- ===== people who strike back, and the counter =====
+    -- As in the model, one after the other: somebody he has hit and who stands again puts his fists up (the sign over him), comes at him and strikes.
+    -- He is moved like somebody who is hit (slide, pose_of), in the model's own run and punch. A foot stands where it stands, and gets to its next
+    -- place in one step. All of it is in f.shook[h].comes: what ends a stagger ends this too, and a hit in the middle of it goes on from his pose
+    local BLOWS, TOP = { "cross", "straight" }, 5.0                              -- metres per second, at the most
+    local dice = math.floor((d.clock() or 0.0) * 1000.0) % 99991 + 7             -- a dice of its own: which moves Batman picks has nothing to do with it
+    local function chance() dice = dice * 16807 % 2147483647; return dice / 2147483647 end
+    local function strikes() return f.on and (f.phase == "strike" or f.phase == "slip" or f.phase == "take") end
+
+    -- his feet in the next part of it. mine: the pose they belong to
+    plant = function(s, a, mine, c, t, up)
+        local ch, sh, k = math.cos(a.face), math.sin(a.face), a.face * 0.5
+        local cg, sg = math.cos(a.gh), math.sin(a.gh)
+        for side, leg in pairs(LEG) do
+            local o = a.feet[side]
+            local x, y, z, qx, qy, qz, qw = recorded(c, t, s.mir, leg, up.raw)
+            if a.phase == "run" then                                             -- they go with the run, from where they were when it began
+                local e = smooth(a.ft / 0.12)
+                if e < 1.0 then
+                    x, y, z = o.rx + (x - o.rx) * e, o.ry + (y - o.ry) * e, o.rz + (z - o.rz) * e
+                    local bx, by, bz, bw = mul(0.0, 0.0, -math.sin(o.h * 0.5), math.cos(o.h * 0.5), o.f1, o.f2, o.f3, o.f4)
+                    qx, qy, qz, qw = between(bx, by, bz, bw, qx, qy, qz, qw, e)
+                end
+            else
+                local e = smooth((a.ft - o.a) / (o.b - o.a))
+                if a.home then x, y, qx, qy, qz, qw = o.sx, o.sy, o.s1, o.s2, o.s3, o.s4 end      -- he is through with it: his feet get back under him, as he stood before
+                local tx, ty = a.gx + (a.hipx + x) * cg - (a.hipy + y) * sg, a.gy + (a.hipx + x) * sg + (a.hipy + y) * cg
+                if e < 1.0 then
+                    local ax, ay = o.fx, o.fy
+                    if o.up > 0.0 then                                           -- up in the air it isn't left behind, it goes with him
+                        ax, ay = ax + (a.x + o.rx * ch - o.ry * sh - ax) * o.up, ay + (a.y + o.rx * sh + o.ry * ch - ay) * o.up
+                    end
+                    local far = math.sqrt((tx - ax) ^ 2 + (ty - ay) ^ 2)
+                    local rise = math.min(0.16, 0.05 + 0.18 * far) * clamp(far / 0.10, 0.0, 1.0) * 4.0 * e * (1.0 - e) * (1.0 - o.up)
+                    tx, ty, z = ax + (tx - ax) * e, ay + (ty - ay) * e, o.rz + (z - o.rz) * e + rise
+                    local bx, by, bz, bw = mul(0.0, 0.0, -math.sin(k), math.cos(k), o.f1, o.f2, o.f3, o.f4)
+                    qx, qy, qz, qw = between(bx, by, bz, bw, qx, qy, qz, qw, e)
+                end
+                tx, ty = tx - a.x, ty - a.y
+                x, y = tx * ch + ty * sh, -tx * sh + ty * ch
+            end
+            local n = s.legs[side]
+            n[1], n[2], n[3] = solve(leg, up.now, x, y, z, qx, qy, qz, qw, mine)
+            o.x, o.y, o.z = n[1], n[2], n[3]
+            o.q1, o.q2, o.q3, o.q4 = mul(0.0, 0.0, math.sin(k), math.cos(k), qx, qy, qz, qw)
+        end
+    end
+    -- into the next part, from the pose he is in
+    local steps
+    local function part(s, a, phase, clip, fade)
+        if a.sent then
+            for _, q in pairs(s.quats) do q[5], q[6], q[7], q[8] = q[1], q[2], q[3], q[4] end
+            s.from, s.fade, s.up0 = 0.0, fade or 0.12, s.up
+        end
+        a.phase, a.t, a.ft, a.clip, a.ct = phase, 0.0, 0.0, clip, 0.0
+        a.x0, a.y0, a.gx, a.gy, a.gh, a.hipx, a.hipy = a.x, a.y, a.x, a.y, a.face, 0.0, 0.0
+        local ch, sh = math.cos(a.face), math.sin(a.face)
+        for _, o in pairs(a.feet) do
+            o.rx, o.ry, o.rz, o.h = o.x, o.y, o.z, a.face
+            o.fx, o.fy = a.x + o.x * ch - o.y * sh, a.y + o.x * sh + o.y * ch
+            o.f1, o.f2, o.f3, o.f4 = o.q1, o.q2, o.q3, o.q4
+            o.up = clamp((o.z + 0.90 - 0.08) / 0.15, 0.0, 1.0)
+        end
+        a.home = phase == "away" or phase == "back"
+        if a.home then steps(s, a, false, 0.0, 0.16, 0.12, 0.28) end
+    end
+    -- which foot goes first, and when each of them goes and is there
+    steps = function(s, a, rear, a1, b1, a2, b2)
+        for side, o in pairs(a.feet) do
+            local back = (side == "r") ~= (s.mir == true)                        -- with his fists up the right one stands behind, mirrored the left one
+            if back == rear then o.a, o.b = a1, b1 else o.a, o.b = a2, b2 end
+            if o.up > 0.0 then o.a = o.a * (1.0 - o.up) end
+        end
+    end
+    local function warned() return clamp(S.WARNING, 0.75, 1.6) end
+    -- the pause until the next one comes
+    local function pause()
+        local a, b = 0.6, 1.0
+        if S.HARD >= 2 then a, b = 0.20, 0.45 elseif S.HARD >= 1 then a, b = 0.38, 0.62 end
+        return (a + b * chance()) / math.max(0.1, S.FIGHT_BACK)
+    end
+    -- the time for the counter: is it now? a.left: seconds until his blow lands. The game's own punches are over before anybody could time them
+    local function now_for(a) return S.HARD < 1 or a.own or (a.left or 9.0) <= clamp(S.HARD >= 2 and S.WINDOW_HARD or S.WINDOW, 0.25, 1.0) end
+    -- what came of it: one line for each
+    local function over(a, what)
+        if not a.threat then return end
+        a.threat = false
+        f.foe_wait = pause()
+        if a.own and (f.brawls or 0) > 20 then return end
+        log(string.format("fight: strikes back %d., from %.1f m, %.2f s after the sign: %s%s", a.n, a.dist, a.time, what, (a.lag or 0.0) > 0.35 and string.format(" (%.1f m behind on the way)", a.lag) or ""))
+    end
+    -- two come at once: their blows stay half a second apart, or nobody could answer both
+    local function crowded(a)
+        if f.got_at and f.now - f.got_at < 0.75 then return true end             -- he has just been hit: a moment to breathe
+        for i = 1, 2 do
+            local o = i == 1 and f.foe or f.second
+            if o and o ~= a and o.threat and o.phase == "blow" and (o.left or 0.0) > -0.14 then return true end
+        end
+        return false
+    end
+    -- on his next place. false: a wall, an edge, or the game has him somewhere else
+    local function go(h, s, a, x, y, dt)
+        local ox, oy = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
+        if not ox or (ox - a.x) ^ 2 + (oy - a.y) ^ 2 > 0.42 then s.moved = false; return false end      -- pushed or taken away: he isn't pulled back
+        local dx, dy = x - a.x, y - a.y
+        local l = math.sqrt(dx * dx + dy * dy)
+        if l > 6.2 * dt then                                                     -- no faster than somebody can lunge. What is missing comes in the next frames
+            dx, dy = dx * 6.2 * dt / l, dy * 6.2 * dt / l
+            x, y, l = a.x + dx, a.y + dy, 6.2 * dt
+        end
+        if l > 0.004 then
+            local k = (l + 0.30) / l
+            if d.raycast(h, a.x, a.y, s.z + 0.2, a.x + dx * k, a.y + dy * k, s.z + 0.2, 19) then return false end
+            dx, dy = dx / l, dy / l
+        else dx, dy = 0.0, 0.0 end
+        s.x, s.y, s.dx, s.dy = a.x, a.y, dx, dy
+        if s.moved == false or not slide(h, s, l, 0.0) then return false end
+        if s.ax then a.lag = math.max(a.lag or 0.0, math.sqrt((s.ax - a.x) ^ 2 + (s.ay - a.y) ^ 2)) end
+        a.x, a.y, s.ground, s.z = x, y, s.level, s.level + s.rest
+        return true
+    end
+    local function turned(h, a, want, much)
+        a.face = wrap(a.face + clamp(wrap(want - a.face), -much, much))
+        if f.loose[h] then return end
+        d.face(h, a.face)
+        if first("turn") then game("PED::SET_PED_DESIRED_HEADING", "h,f32->", h, a.face) end
+    end
+
+    -- somebody got him: his head goes the way the blow goes, he gives way half a step, and is himself again
+    local function shared(ped, px, py, pz, again)                                -- where he stands and looks, as a strike starts it
+        if not again then f.heading = game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped) or 0.0; f.yaw = 0.0 end
+        if not (f.on and f.level) then
+            local _, _, gz = d.raycast(ped, px, py, pz + 0.3, px, py, pz - 2.2, 17)
+            f.level = gz or pz - 1.0
+            f.rest = clamp(pz - f.level - 1.0, -0.03, 0.05)
+        end
+        f.ground, f.edge, f.told_at, f.late, f.own = f.level, nil, nil, 0, nil
+    end
+    local function short(phase, takes, tx, ty)                                   -- the rest of it, for the two short ones that are no strike
+        f.phase, f.hold, f.hit, f.out, f.struck, f.hand, f.takes, f.tx, f.ty = phase, 0.0, false, nil, false, nil, takes, tx, ty
+        f.x0, f.y0 = f.px, f.py
+        f.real, f.lands = f.real or 0.0, f.lands or 1.0                          -- (the guard after it asks for them, and there may not have been a strike yet)
+        if not f.on then f.w, f.ramp = 0.0, 0.0 end
+        f.on = true
+    end
+    local function take(a, dx, dy)
+        local ped, px, py, pz = f.him, f.px, f.py, f.pz
+        local again = f.on and f.w > 0.05
+        shared(ped, px, py, pz, again)
+        local ch, sh = math.cos(f.heading), math.sin(f.heading)
+        local right, ahead = dx * ch + dy * sh, -dx * sh + dy * ch
+        local turn = (string.sub(a.clip.marks.tip, 1, 1) == "R") ~= a.mir and 1.0 or -1.0
+        play(ped, ahead < 0.4 and clips.flinch or clips.guard, turn < 0.0, again, px, py, pz)      -- from behind he is only pushed on
+        LEG.l.a, LEG.l.b, LEG.l.free, LEG.r.a, LEG.r.b, LEG.r.free = 0.08, 0.24, false, 0.0, 0.15, false
+        local sx, sy = d.stick()
+        local far = sx * sx + sy * sy > 0.09 and 0.0 or 0.17
+        short("hurt", 0.135, px + dx * far, py + dy * far)
+        f.jerk = f.jerk or { 0.0, 0.0, 0.0 }
+        f.jerk[1], f.jerk[2], f.jerk[3], f.got_at = right, ahead, turn, f.now
+        fx.cue("punch_body")
+        fx.jolt(0.40 * S.SHAKE)
+        d.shake(120, 150)
+        f.broken("hit")
+    end
+    local slam = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }
+    jerked = function()                                                          -- his back and neck in it, for f.write
+        local j, since = f.jerk, f.hold + 0.012
+        local slow, quick = 0.62 * snap(since, 0.045, 0.072, 0.050), 0.62 * snap(since, 0.028, 0.050, 0.040)
+        slam[1], slam[2], slam[3] = j[1] * 0.45 * slow, j[2] * 0.45 * slow, -j[3] * 0.40 * slow
+        slam[4], slam[5], slam[6] = j[1] * 0.30 * quick, j[2] * 0.30 * quick, -j[3] * 0.35 * quick
+        press(shown, slam)
+    end
+    -- both of them, every frame
+    local function shortly(ped, px, py, pz, dt)
+        local c, slips = f.clip, f.phase == "slip"
+        f.hold, f.since, f.dt = f.hold + dt, f.since + dt, dt
+        local sx, sy = d.stick()
+        local walks = sx * sx + sy * sy > 0.09
+        f.ramp = clamp(f.ramp + (f.out and -dt / f.out or dt / (S.SOFT <= 0.0 and 0.05 or slips and 0.13 or 0.09)), 0.0, 1.0)
+        f.w = smooth(f.ramp)
+        if f.out and f.ramp <= 0.0 then f.stop(); return end
+        check(ped)
+        f.time = math.min(c.seconds, f.hold * (slips and 1.25 or 1.0))
+        if not slips and (f.out or f.hold > f.takes) then                        -- through with it: from here on the game carries him, and he can go
+            if not f.out then
+                if walks then f.out = 0.14
+                elseif f.hold >= 0.34 then if f.near > 0 and f.last > 0.0 then ready(ped, px, py, pz) else f.out = 0.25 end end
+            end
+            f.x, f.y, f.z = px, py, pz
+            look_there(ped, dt, true)
+            return
+        end
+        local u = clamp(f.hold / f.takes, 0.0, 1.0)
+        local e = 1.0 - (1.0 - u) ^ 2
+        local x, y = f.x0 + (f.tx - f.x0) * e, f.y0 + (f.ty - f.y0) * e
+        if f.edge then x, y = f.edge[1], f.edge[2]
+        else
+            local _, _, gz = d.raycast(ped, x, y, f.level + 1.35, x, y, f.level - 1.6, 17)
+            if not gz or math.abs(gz - f.ground) > 0.7 then f.edge = { px, py }; x, y = px, py
+            else f.level = f.level + (gz - f.level) * (1.0 - math.exp(-16.0 * dt)) end
+        end
+        f.x, f.y, f.z = x, y, f.level + 1.0 + f.rest
+        move_to(ped, px, py, pz, x, y, f.z, dt)
+        if not f.on then return end
+        f.turned = f.turn * smooth(u)
+        f.heading = wrap(f.h0 + f.turned)
+        look_there(ped, dt, false)
+    end
+
+    -- ----- somebody strikes back: every frame of it -----
+    local function gone(h) f.shook[h] = nil; pcall(vise.anim.pose.clear, h) end
+    -- the blow is on its way: from here in one step
+    local function blow(s, a, l)
+        local c = clips[BLOWS[chance() < 0.62 and 1 or 2]]
+        local mk = c.marks
+        a.need = mk.reach + 0.17
+        local far = math.max(0.0, l - a.need)
+        a.takes = math.max(mk.hit / mk.pre, 0.17 + far / 6.2) * 1.06
+        local slow = a.takes / mk.hit
+        a.ta = slow <= 1.06 and 1.0 or clamp(0.55 * slow, 0.30, 0.72)
+        a.tk = a.ta >= 1.0 and 1.0 or clamp((0.95 * slow - a.ta) / (1.0 - a.ta), 1.0, 3.0)
+        local v = a.v
+        part(s, a, "blow", c, 0.10)
+        a.v0, a.v = math.min(v, (0.5 * far + 0.08) / (0.148 * a.takes)), 0.0
+        a.home_x, a.home_y = M_hips(c, 0.0, s.mir)
+        a.side = (s.mir and -mk.side or mk.side) - a.home_x
+        a.mir, a.far, a.after = s.mir == true, far, nil
+        local x, y = (a.old_x or f.px) - a.x0, (a.old_y or f.py) - a.y0          -- old: where Batman was before he slipped it
+        local r = math.max(0.1, math.sqrt(x * x + y * y))
+        a.dx, a.dy, a.way = x / r, y / r, clamp(r - a.need, -0.45, far + 0.35)
+        steps(s, a, false, 0.02 * a.takes, 0.76 * a.takes, 0.14 * a.takes, 0.95 * a.takes)
+    end
+    -- and it is there. Does it get him?
+    local function lands(h, s, a)
+        local dx, dy = f.px - a.x, f.py - a.y
+        local l = math.max(0.01, math.sqrt(dx * dx + dy * dy))
+        dx, dy = dx / l, dy / l
+        local sx, sy = d.stick()
+        local off = math.abs(wrap(math.atan2(-dx, dy) - a.face))
+        if a.slip or f.meet and f.meet.h == h then over(a, "he slips it")
+        elseif not f.open then over(a, "he is busy with something else")
+        elseif f.safe or a.past then over(a, "dodged")
+        elseif strikes() then over(a, "it goes past him, he is in a strike")
+        elseif l > a.need + 0.30 or off > 0.9 or math.abs(f.pz - s.z) > 0.8 then over(a, string.format("it misses, he is %.1f m away", l))
+        elseif (f.vx * dx + f.vy * dy > 0.7) and sx * sx + sy * sy > 0.09 then over(a, "it misses, he walks away")
+        else
+            local x, y, z = nil, nil, nil                                        -- for the log: how far his fist is from him, as it was drawn last
+            local b = flesh(h)
+            local hand = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", h, vise.joaat("skel_" .. (a.mir and "l" or "r") .. "_hand"))
+            if b and hand and hand >= 0 then x, y, z = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", h, hand) end
+            over(a, string.format("it gets him, %.2f m away%s", l, x and string.format(", the hand %.2f m short, %.2f m up", (f.px - x) * dx + (f.py - y) * dy, z - f.pz) or ""))
+            take(a, dx, dy)
+        end
+    end
+    come = function(h, s, dt)
+        local a = s.comes
+        a.t, a.ft, a.time = a.t + dt, a.ft + dt, a.time + dt
+        -- something else knocked him over, he is dying or sits in a car: that has him now
+        if game("PED::IS_PED_RAGDOLL", "h->b", h) == true or not there(h) or game("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", h, false, false, false) == true then
+            over(a, "something else has him")
+            gone(h)
+            return
+        end
+        if s.from then s.from = s.from + dt end
+        local phase = a.phase
+        if f.loose[h] and phase ~= "away" then over(a, "a batarang got him first"); part(s, a, "away", clips.guard); phase = "away" end
+        if a.struck and a.threat and not a.slip then                             -- Batman goes for him: he stops at once and has his fists up
+            over(a, a.struck)
+            part(s, a, "caught", clips.guard)
+            steps(s, a, true, 0.02, 0.17, 0.10, 0.26)
+            a.gx, a.gy, phase = a.x - math.sin(a.face) * 0.05 * a.v, a.y + math.cos(a.face) * 0.05 * a.v, "caught"
+            a.v = 0.0
+        end
+        local px, py = f.px, f.py
+        local dx, dy = px - a.x, py - a.y
+        local l = math.max(0.01, math.sqrt(dx * dx + dy * dy))
+        dx, dy = dx / l, dy / l
+        local aim, fine, left, w = math.atan2(-dx, dy), true, 0.0, 1.0
+        if a.threat and phase ~= "blow" then                                     -- it is over before it has begun
+            local away = f.vx * dx + f.vy * dy
+            a.leaves = l > 2.0 and away > 0.9 and not f.on and (a.leaves or 0.0) + dt or 0.0
+            local why = a.past == "stops" and (a.why or "dodged") or l > 7.0 and "he is too far away" or math.abs(f.pz - s.z) > 1.5 and "he is up or down somewhere" or a.leaves > 0.30 and "he walks off"
+                or a.time > 2.4 and "it takes too long" or not f.open and a.time > 0.1 and (a.shut or 0.0) > 0.35 and "he is busy with something else"
+            a.shut = f.open and 0.0 or (a.shut or 0.0) + dt
+            if f.blind and not why and f.blind(h, a.x, a.y, s.z) then why = "he lost him in the smoke" end
+            a.asks = (a.asks or 0.0) + dt                                        -- he has thought better of it: nobody is dragged back who wants to get away
+            if not why and a.asks > 0.20 then
+                a.asks = 0.0
+                if first("fleeing") and game("PED::IS_PED_FLEEING", "h->b", h) == true then why = "he runs away" end
+            end
+            if why then over(a, why); part(s, a, "away", clips.guard); phase = "away" end
+        end
+        if phase == "ready" then                                                 -- fists up, and half a step back if he stands too close for it
+            turned(h, a, aim, 9.0 * dt)
+            a.gh = aim
+            local e = smooth((a.t - 0.03) / 0.30)
+            fine = go(h, s, a, a.x0 + (a.gx - a.x0) * e, a.y0 + (a.gy - a.y0) * e, dt)
+            if not fine then a.gx, a.gy, fine = a.x, a.y, s.moved ~= false; s.moved = fine end      -- a wall behind him: then from here
+            left = math.max(0.0, a.ready - a.t) + math.max(0.0, l - 1.8) / 4.4 + 0.38
+            if a.t >= a.ready or a.slip or a.past then phase = "next" end
+        elseif phase == "run" then
+            turned(h, a, aim, 10.0 * dt)
+            a.v = math.min(TOP, a.v + 17.0 * dt)
+            local far = math.min(a.v * dt, math.max(0.0, l - 1.55), 0.30)
+            fine = go(h, s, a, a.x + dx * far, a.y + dy * far, dt)
+            a.round = (a.round + far / a.clip.marks.stride) % 1.0
+            left = math.max(0.0, l - 1.8) / TOP + 0.38
+            l = l - far
+            if l <= 1.55 + 0.07 * a.v or a.slip or a.past then phase = "next" end
+        elseif phase == "wait" then                                              -- Batman is in the middle of a strike: he waits for his moment
+            turned(h, a, aim, 9.0 * dt)
+            a.gh = aim
+            local e = smooth(a.t / 0.16)
+            fine = go(h, s, a, a.x0 + (a.gx - a.x0) * e, a.y0 + (a.gy - a.y0) * e, dt)
+            left = 0.38
+            if a.t > 0.12 or a.slip or a.past then phase = "next" end
+        elseif phase == "caught" then
+            a.face = game("ENTITY::GET_ENTITY_HEADING", "h->f32", h) or a.face
+            if a.t < 0.16 then go(h, s, a, a.x0 + (a.gx - a.x0) * smooth(a.t / 0.14), a.y0 + (a.gy - a.y0) * smooth(a.t / 0.14), dt) end
+            if a.t > 1.1 then part(s, a, "away", clips.guard); phase = "away" end
+        end
+        if phase == "next" then                                                  -- what now: run, wait or strike?
+            phase = a.phase
+            if fine then
+                if a.past then blow(s, a, math.sqrt((a.old_x - a.x) ^ 2 + (a.old_y - a.y) ^ 2)); phase = "blow"
+                elseif l > 2.15 and not a.slip then
+                    if phase ~= "run" then
+                        part(s, a, "run", clips.run_in)
+                        a.round = 0.357                                          -- the foot in front has just come down, the one behind him swings
+                        a.v, phase = 0.8, "run"
+                    end
+                elseif (strikes() or not f.open or a.time + 0.37 < warned() or S.HARD >= 1 and crowded(a)) and not a.slip then
+                    if phase ~= "wait" then
+                        local v = a.v
+                        part(s, a, "wait", clips.guard)
+                        a.gx, a.gy, a.gh, a.v, phase = a.x + dx * math.min(0.25, 0.05 * v), a.y + dy * math.min(0.25, 0.05 * v), aim, 0.0, "wait"
+                        steps(s, a, true, 0.02, 0.17, 0.10, 0.26)
+                    end
+                else blow(s, a, l); phase = "blow" end
+            end
+        end
+        if phase == "blow" then
+            local mk = a.clip.marks
+            local u = clamp(a.t / a.takes, 0.0, 1.0)
+            if u < 0.72 and not a.slip and not a.past then                                      -- until just before it lands he goes for where Batman is
+                local x, y = d.bone_at(f.him, "skel_spine4")
+                if not x or (x - px) ^ 2 + (y - py) ^ 2 > 0.16 then x, y = px, py end
+                x, y = x - a.x0, y - a.y0
+                local r = math.max(0.1, math.sqrt(x * x + y * y))
+                a.dx, a.dy, a.way = x / r, y / r, clamp(r - a.need, -0.45, a.far + 0.35)
+            end
+            a.gh = math.atan2(-a.dx, a.dy)
+            a.gx, a.gy = a.x0 + a.dx * a.way - a.dy * a.side, a.y0 + a.dy * a.way + a.dx * a.side
+            if u < 1.0 then
+                a.ct = mk.hit * (a.ta * u + (1.0 - a.ta) * u ^ a.tk)
+                turned(h, a, a.gh, 11.0 * dt)
+            else
+                a.after = (a.after or 0.0) + dt
+                a.ct = math.min(a.clip.seconds, a.slip and mk.hit + 0.20 or 9.0, a.ct + dt * mk.post * smooth((a.after + 0.02) / 0.07))
+                if a.slip then a.face = game("ENTITY::GET_ENTITY_HEADING", "h->f32", h) or a.face end
+            end
+            local i = u * (#mk.go - 1)
+            local n = math.min(#mk.go - 1, math.floor(i) + 1)
+            local e = mk.go[n] + (mk.go[n + 1] - mk.go[n]) * (i - n + 1)
+            local hx, hy = M_hips(a.clip, a.ct, s.mir)
+            a.hipx, a.hipy = hx - a.home_x, hy - a.home_y
+            local ch, sh = math.cos(a.face), math.sin(a.face)
+            local on = a.v0 * a.takes * u * (1.0 - u) * (1.0 - u)
+            if u < 1.0 or a.after < 0.25 then
+                fine = go(h, s, a, a.x0 + (a.gx - a.x0) * e + a.dx * on + a.hipx * ch - a.hipy * sh, a.y0 + (a.gy - a.y0) * e + a.dy * on + a.hipx * sh + a.hipy * ch, dt)
+                if not fine and s.moved ~= false then                            -- a wall: he strikes from here
+                    a.x0, a.y0, a.gx, a.gy, a.way, a.side, a.v0, fine = a.x, a.y, a.x, a.y, 0.0, 0.0, 0.0, true
+                end
+            end
+            left = a.takes - a.t
+            if u >= 1.0 and a.threat then lands(h, s, a) end
+            if a.after and a.after > (a.slip and 0.85 or 0.26) then part(s, a, "back", clips.guard, 0.16); phase = "back" end
+        end
+        if phase == "away" or phase == "back" then                               -- and he is the game's again
+            w = 1.0 - smooth((a.t - 0.12) / 0.24)
+            if a.t > 0.36 then gone(h); return end
+        end
+        if not fine then over(a, s.moved == false and "the game has him somewhere else" or "something is in the way"); if a.phase ~= "away" then part(s, a, "away", clips.guard) end end
+        if a.phase == "run" then a.ct = a.round * a.clip.seconds
+        elseif a.phase ~= "blow" then local k = a.ft % (2.0 * a.clip.seconds); a.ct = k > a.clip.seconds and 2.0 * a.clip.seconds - k or k end
+        local body = flesh(h)
+        if #body.list < 4 or f.now < (f.nobody or 0.0) or (body.bad or 0) > 1 then over(a, "his body can't be moved"); gone(h); return end
+        if a.threat and show then
+            a.u = math.max(a.u or 0.0, clamp(a.time / math.max(0.05, a.time + left), 0.0, 1.0))
+            a.left = left
+            local now = nil
+            if S.HARD >= 1 then now = now_for(a); a.now = a.now or now and a.time or nil end
+            show.sign(h, a.u, a.high + (fx.bars[h] and 0.16 or 0.0), now, f.locked ~= nil and f.locked > f.now)
+        end
+        local _, _, raw = M_hips(a.clip, a.ct, s.mir)
+        up_v.raw, up_v.now = raw, raw
+        if s.from and s.up0 then up_v.now = s.up0 + (raw - s.up0) * smooth(s.from / 0.12) end
+        s.up, a.sent = up_v.now, true
+        s.w = smooth(a.time / 0.15) * w
+        pose_of(s, h, body, a.clip, a.ct, up_v, s.w, 0.0, 0.0, 0.0, 0.0, nil, nil)
+    end
+
+    -- ----- who, and when -----
+    -- can his body be moved? Only somebody on whom it shows comes at him, or he would slide over without moving a leg
+    local function able(h)
+        if f.now < (f.nobody or 0.0) then return false end
+        local b = flesh(h)
+        local r = b.rows
+        return b.whole and not b.all and not b.try and not b.bad and (b.how == 1 or b.how == nil and f.sees) and b.head
+            and r.skel_l_thigh and r.skel_r_thigh and r.skel_l_calf and r.skel_r_calf and r.skel_l_foot and r.skel_r_foot and r.skel_l_upperarm and r.skel_r_upperarm and true or false
+    end
+    -- somebody he has hit, who stands again, near enough. Also whether there is anybody left who could (f.could)
+    local function somebody(px, py, pz)
+        local who, n, x1, y1, z1 = nil, 0, 0.0, 0.0, 0.0
+        f.could = false
+        for h, rec in pairs(f.hurt) do
+            if rec.n > 0 and rec.hp > 0.0 and not f.down[h] and alive(h) and there(h) then
+                local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
+                local l = x and math.sqrt((x - px) ^ 2 + (y - py) ^ 2) or 99.0
+                if l < 7.0 and math.abs(z - pz) < 1.5 then f.could = true end
+                if l < 6.0 and l > 0.35 and math.abs(z - pz) < 1.2 and not f.shook[h] and not f.loose[h] and not (f.blind and f.blind(h, x, y, z)) and f.now - rec.time > 1.45 and not (f.on and f.phase == "strike" and not f.hit and f.who and f.who.h == h)
+                    and not (f.not_now and f.not_now[h] and f.not_now[h] > f.now)
+                    and game("PED::IS_PED_RAGDOLL", "h->b", h) ~= true and game("PED::IS_PED_IN_ANY_VEHICLE", "h,b,b,b->b", h, false, false, false) ~= true and able(h) then
+                    n = n + (h == f.foe_last and 0.15 or 1.0)                    -- rather not the same one again
+                    if not who or chance() * n < (h == f.foe_last and 0.15 or 1.0) then who, x1, y1, z1 = h, x, y, z end
+                end
+            end
+        end
+        return who, x1, y1, z1
+    end
+    local function free_way(h, x, y, z, px, py, pz)
+        if first("fleeing") and game("PED::IS_PED_FLEEING", "h->b", h) == true then return "he runs away" end
+        local has = sides and sides.with(h)
+        if has ~= "bat" and has ~= "knife" and first("armed") and game("WEAPON::IS_PED_ARMED", "h,i32->b", h, 7) == true then return "he is armed" end
+        local dx, dy = px - x, py - y
+        local l = math.max(0.01, math.sqrt(dx * dx + dy * dy))
+        if l > 1.2 then
+            if d.raycast(h, x, y, z + 0.3, px, py, pz + 0.3, 19) or d.raycast(h, x, y, z - 0.35, px, py, pz - 0.35, 2) then return "something is in between" end
+            local _, _, gz = d.raycast(h, (x + px) * 0.5, (y + py) * 0.5, z + 0.6, (x + px) * 0.5, (y + py) * 0.5, z - 2.4, 17)
+            if not gz or math.abs(gz - (z - 1.0)) > 1.0 then return "no ground there" end
+            for i = 1, f.near do                                                 -- nobody else on the way
+                local q = f.people[i]
+                local ax, ay = q.x - x, q.y - y
+                local t = ax * dx / l + ay * dy / l
+                if q.h ~= h and t > 0.3 and t < l - 0.6 and math.abs(ax * dy / l - ay * dx / l) < 0.55 then return "somebody stands in between" end
+            end
+        end
+        return nil
+    end
+    -- the sign goes up
+    local function start(h, x, y, z, px, py, pz)
+        local l = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+        local rec = f.shook[h]
+        if rec then return end
+        local s = { quats = {}, legs = { l = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 }, r = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 } }, time = 0.0, clock = 0.0, w0 = 0.0, w = 0.0, power = 0.5, turn = 1.0, dx = 0.0, dy = 0.0, x = x, y = y, z = z, mir = chance() < 0.4 }
+        local _, _, gz = d.raycast(h, x, y, z + 0.2, x, y, z - 1.8, 17)
+        s.ground = gz or z - 1.0
+        s.rest = z - s.ground
+        f.foes = (f.foes or 0) + 1
+        local face = game("ENTITY::GET_ENTITY_HEADING", "h->f32", h) or 0.0
+        local a = { h = h, n = f.foes, threat = true, time = 0.0, dist = l, x = x, y = y, face = face, v = 0.0, round = 0.0, feet = { l = {}, r = {} } }
+        s.comes = a
+        local b = flesh(h)
+        local _, _, top = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", h, b.head)
+        a.high = clamp((top or z + 0.65) - z, 0.35, 0.95) + 0.42
+        -- his feet, as they stand now
+        local ch, sh = math.cos(face), math.sin(face)
+        for side, leg in pairs(LEG) do
+            local o = a.feet[side]
+            local i = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", h, vise.joaat(leg.foot))
+            local j = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", h, vise.joaat("skel_" .. side .. "_toe0"))
+            local u, v, w, u2, v2 = nil, nil, nil, nil, nil
+            if i and i >= 0 then u, v, w = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", h, i) end
+            if u and j and j >= 0 then u2, v2 = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", h, j) end
+            local rx, ry, rz, qx, qy, qz, qw = recorded(clips.guard, 0.0, s.mir, leg, 0.0)
+            if u and (u - x) ^ 2 + (v - y) ^ 2 < 0.5 and w < z then
+                rx, ry, rz = (u - x) * ch + (v - y) * sh, -(u - x) * sh + (v - y) * ch, w - z
+                if u2 and (u2 - u) ^ 2 + (v2 - v) ^ 2 > 0.004 then               -- and turned as they are turned: from the ankle to the toes
+                    local tx, ty = vec(qx, qy, qz, qw, 1.0, 0.0, 0.0)
+                    local k = wrap(math.atan2(v2 - v, u2 - u) - face - math.atan2(ty, tx)) * 0.5
+                    qx, qy, qz, qw = mul(0.0, 0.0, math.sin(k), math.cos(k), qx, qy, qz, qw)
+                end
+            end
+            o.x, o.y, o.z, o.sx, o.sy, o.s1, o.s2, o.s3, o.s4 = rx, ry, rz, rx, ry, qx, qy, qz, qw
+            o.q1, o.q2, o.q3, o.q4 = mul(0.0, 0.0, math.sin(face * 0.5), math.cos(face * 0.5), qx, qy, qz, qw)
+        end
+        part(s, a, "ready", clips.guard)
+        -- never sooner than WARNING. Too close for a blow he goes half a step back for it
+        local dx, dy = (px - x) / math.max(l, 0.01), (py - y) / math.max(l, 0.01)
+        local run = l > 2.15 and math.sqrt(2.0 * (l - 1.8) / 12.0) or 0.0
+        a.ready = clamp(warned() + 0.03 - run - 0.36, 0.24, 1.5)
+        a.gh = math.atan2(-dx, dy)
+        if math.abs(wrap(a.gh - face)) > 1.2 then a.ready = math.max(a.ready, 0.38) end
+        if l < 1.45 then a.gx, a.gy = x - dx * math.min(0.65, 1.45 - l), y - dy * math.min(0.65, 1.45 - l) end
+        steps(s, a, true, 0.03, 0.19, 0.15, 0.33)
+        f.shook[h], f.foe, f.foe_last, f.foe_next = s, a, h, nil
+        pcall(vise.anim.pose.clear, h)
+        if first("stand") then game("TASK::TASK_STAND_STILL", "h,i32->", h, 3500) end
+        come(h, s, 0.0)
+    end
+    -- people who fight him by themselves: when one of them strikes and is near, the sign is there too, for as long as a punch of the game takes
+    local function by_himself(ped, px, py, dt)
+        f.ask = (f.ask or 0.0) - dt
+        if f.ask > 0.0 or f.near == 0 then return end
+        f.ask, f.asks = 0.05, (f.asks or 0) + 1
+        f.wild = f.wild or {}
+        local n = 0
+        for i = 1, f.near do
+            local p = f.people[i]
+            if n < 3 and (p.x - px) ^ 2 + (p.y - py) ^ 2 < 2.7 ^ 2 and not f.down[p.h] and not f.shook[p.h] and not (f.blind and f.blind(p.h, p.x, p.y, p.z)) then
+                local w = f.wild[p.h]
+                if not w then w = { till = 0.0 }; f.wild[p.h] = w end
+                if w.till <= f.now and first("combat") and alive(p.h) then       -- is he after him at all? Asked once or twice a second
+                    n = n + 1
+                    w.yes, w.till = game("PED::IS_PED_IN_COMBAT", "h,h->b", p.h, ped) == true, f.now + 0.4 + 0.03 * i
+                    if not w.yes then w.a, w.b = nil, nil end
+                end
+                if w.yes and first("melee") and alive(p.h) then
+                    n = n + 1
+                    -- what the number means isn't known for certain: 0 and all of them are asked, and only somebody who wasn't at it before counts
+                    local a = game("PED::IS_PED_PERFORMING_MELEE_ACTION", "h,i32,u32->b", p.h, 0, 0) == true
+                    local b = game("PED::IS_PED_PERFORMING_MELEE_ACTION", "h,i32,u32->b", p.h, -1, 0) == true
+                    local starts = a and w.a == false or b and w.b == false
+                    w.a, w.b = a, b
+                    if starts then
+                        local at = first("melee_target") and game("PED::GET_MELEE_TARGET_FOR_PED", "h->h", p.h) or nil
+                        local him = at == ped
+                        if him or not at or not vise.native.handle_valid(at) then
+                            f.foes, f.brawl = (f.foes or 0) + 1, f.now + 2.0     -- only somebody who really strikes takes the button from the game, not everybody who is after him
+                            f.foe = { h = p.h, n = f.foes, own = true, threat = true, time = 0.0, dist = math.sqrt((p.x - px) ^ 2 + (p.y - py) ^ 2) }
+                            f.brawls = (f.brawls or 0) + 1
+                            if f.brawls <= 20 then log(string.format("fight: one who fights him strikes, %.1f m away (0: %s, -1: %s, at him: %s)", f.foe.dist, a and "yes" or "no", b and "yes" or "no", him and "yes" or "not said")) end
+                            return
+                        end
+                    end
+                end
+            end
+        end
+        if f.asks % 200 == 0 then for h in pairs(f.wild) do if not vise.native.handle_valid(h) then f.wild[h] = nil end end end
+    end
+    -- one is on his way: sometimes a second one comes at the same time. Never more, so that there are at most two signs
+    local function another(a, px, py, pz, dt)
+        if a.pair == nil then a.pair = chance() < (S.HARD >= 2 and 0.8 or 0.4) and 0.30 + 0.45 * chance() or false end
+        if not a.pair or f.walked or (f.quiet or 0.0) > 0.0 then return end
+        a.pair = a.pair - dt
+        if a.pair > 0.0 then return end
+        a.pair = false
+        local h, x, y, z = somebody(px, py, pz)
+        if not h or free_way(h, x, y, z, px, py, pz) then return end
+        if (f.vx * (px - x) + f.vy * (py - y)) > 0.9 * math.sqrt((px - x) ^ 2 + (py - y) ^ 2) and not f.on then return end
+        start(h, x, y, z, px, py, pz)
+        if f.foe == a then return end
+        f.second, f.foe = f.foe, a
+        f.pairs = (f.pairs or 0) + 1
+        if f.pairs <= 12 then log("fight: two of them come at once") end
+    end
+    -- every frame, whatever he does. Who strikes back next, and whether it is still going on
+    local function foes(ped, px, py, pz, dt)
+        f.foe_wait = (f.foe_wait or 0.8) - dt
+        if f.last > 0.0 and (f.quiet or 99.0) > 0.0 then f.foe_wait = math.max(f.foe_wait, pause()) end      -- a fight begins
+        f.quiet = f.last > 0.0 and 0.0 or (f.quiet or 99.0) + dt
+        local a = f.foe
+        if a and a.own then
+            if a.threat then
+                local x, y, z = nil, nil, nil
+                if alive(a.h) then x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", a.h, true) end
+                if not x or a.struck or a.time > 0.60 or (x - px) ^ 2 + (y - py) ^ 2 > 9.0 then over(a, a.struck or not x and "he is gone" or "it is over")
+                else
+                    a.x, a.y = x, y
+                    if show then show.sign(a.h, clamp(a.time / 0.55, 0.0, 1.0), 1.05) end
+                end
+                a.time = a.time + dt
+            end
+            if not a.threat then f.foe = nil end
+        elseif a then
+            local s = f.shook[a.h]
+            if not s or s.comes ~= a then over(a, a.struck or s and "he is hit in the middle of it" or "he is gone"); f.foe = nil end
+        end
+        local b = f.second
+        if b then
+            local s = f.shook[b.h]
+            if not s or s.comes ~= b then over(b, b.struck or s and "he is hit in the middle of it" or "he is gone") end
+            if not b.threat then f.second = nil end
+        end
+        a = f.foe
+        if S.HARD >= 1 and a and not a.own then
+            if not a.threat then f.foe, a = nil, nil end                         -- his part is over, he only gets out of the way: the next one may come
+            if f.second and (not a or (f.second.left or 9.0) < (a.left or 9.0) - 0.05) then f.foe, f.second = f.second, a; a = f.foe end      -- first the one whose blow is there first
+            if a and not f.second and f.open and not (f.on and (f.phase == "dodge" or f.phase == "take")) then another(a, px, py, pz, dt) end
+        elseif f.second and not a then f.foe, f.second = f.second, nil; a = f.foe end
+        if a or not f.open then f.foe_next = nil; return end
+        by_himself(ped, px, py, dt)
+        if f.foe then return end
+        if f.quiet > 2.0 or not next(f.hurt) then f.could, f.foe_next = false, nil; return end      -- it is over: nobody comes after him any more
+        f.foe_look = (f.foe_look or 0.0) - dt
+        if f.foe_look > 0.0 then return end
+        f.foe_look = 0.10
+        local h, x, y, z = somebody(px, py, pz)
+        if not f.could then f.walked = true end                                  -- he has gone away from all of them, or they are down: until he hits somebody again
+        if f.walked then f.could = false; return end
+        if not h then
+            if f.could and not f.sees and not f.mute and f.foe_wait < -2.0 then f.mute = true; log("fight: nobody strikes back, a hit has not been seen to move anybody yet") end
+            return
+        end
+        if f.foe_next and f.foe_wait > 0.0 then return end
+        local why = free_way(h, x, y, z, px, py, pz)
+        if why then
+            f.not_now = f.not_now or {}
+            for k, till in pairs(f.not_now) do if till < f.now then f.not_now[k] = nil end end
+            f.not_now[h] = f.now + 0.8
+            f.nots = (f.nots or 0) + 1
+            if f.nots <= 15 then log("fight: he doesn't strike back now, " .. why) end
+            return
+        end
+        if f.foe_wait > 0.0 then                                                 -- he is the next: until then he stays, or he would run off
+            f.foe_next = h
+            if first("stand") then game("TASK::TASK_STAND_STILL", "h,i32->", h, math.floor(1000.0 * (f.foe_wait + 0.7))) end
+            return
+        end
+        if (f.vx * (px - x) + f.vy * (py - y)) > 0.9 * math.sqrt((px - x) ^ 2 + (py - y) ^ 2) and not f.on then return end      -- Batman is walking away
+        if f.on and (f.phase == "dodge" or f.phase == "take") then return end    -- not in the middle of a dodge: the sign comes when he is through with it
+        start(h, x, y, z, px, py, pz)
+    end
+
+    -- ----- the counter -----
+    local SLIP = 0.20
+    -- the button, every frame. Pressed a little too early it still counts, and in the middle of a strike it is kept until that has landed
+    local function parry(dt)
+        local held = vise.input.pad_is_down(S.COUNTER_PAD) == true
+        local wants = held and not f.held_y or vise.input.just_pressed(S.COUNTER_KEY) == true
+        if not held then f.mine = nil end
+        f.held_y = held
+        f.parry = wants and 0.25 + dt or math.max(0.0, (f.parry or 0.0) - dt)
+        local a = f.foe
+        if wants and S.HARD >= 1 and not f.meet and not (f.on and f.phase == "dodge" and f.dodge.foe) and not (a and a.own) then
+            -- only from the flash on. Too early is too early: this press is lost, and the next one for a moment too, so that hammering on Y doesn't help
+            local b = f.second
+            local good = a and a.threat and now_for(a) and a or b and b.threat and now_for(b) and b or nil
+            if f.locked and f.locked > f.now then f.locked, good = f.now + clamp(S.LOCK, 0.0, 1.0), nil
+            elseif not good and a and a.threat then
+                f.locked = f.now + clamp(S.LOCK, 0.0, 1.0)
+                f.earlies = (f.earlies or 0) + 1
+                if f.earlies <= 40 then log(string.format("fight: %s too early, %.2f s after the sign, %.2f s before the blow", S.COUNTER_PAD, a.time, a.left or 0.0)) end
+            end
+            f.parry = 0.0
+            if good then f.locked, f.meet = nil, { h = good.h, a = good, till = f.now + 1.3, at = good.time, left = good.left } end
+        elseif f.parry > 0.0 and a and a.threat and not f.meet then
+            f.parry, f.meet = 0.0, { h = a.h, a = a, till = f.now + 1.3, at = a.time }
+        end
+        -- the dodge has answered the sign already, and he presses it on the way: then he goes for that one as soon as he is down, as with X
+        if f.parry > 0.0 and S.STAY > 0.0 and f.on and f.phase == "dodge" and f.dodge.foe and not f.meet then
+            f.parry, f.queue, f.goal = 0.0, S.BUFFER, f.dodge.foe
+        end
+        -- while a sign is up Y is the counter: said to the script of the car, so that D-pad left and Y don't call it as well
+        if (f.meet or a and a.threat) and vise.events and vise.events.emit then pcall(vise.events.emit, "batman:sign", {}) end
+        -- get into a car is on the same button: kept from the game only while somebody could strike him, and until it is let go again
+        if (f.meet or a and a.threat or f.could and f.last > 0.0 or (f.brawl or 0.0) > f.now or f.mine or f.on and (f.phase == "slip" or f.phase == "take")) and first("buttons") then
+            hold(ENTER)
+            if held then f.mine = true end
+        end
+    end
+    -- the blow is slipped: down and to the side, out of its way, and turned to him
+    local function slip(ped, px, py, pz, h, a, x, y)
+        local again = f.on and f.w > 0.05
+        shared(ped, px, py, pz, again)
+        local dx, dy = x - px, y - py
+        local l = math.max(0.05, math.sqrt(dx * dx + dy * dy))
+        dx, dy = dx / l, dy / l
+        -- past the outside of the arm that strikes, if there is room, otherwise the other way
+        local s = f.shook[h]
+        local side, tx, ty = s and s.comes == a and s.mir ~= true and -1.0 or 1.0, px, py
+        for i = 1, 2 do
+            local rx, ry = dy * side, -dx * side                                 -- to his right, looking at them: side 1
+            if not d.raycast(ped, px, py, pz + 0.1, px + rx * 0.80, py + ry * 0.80, pz + 0.1, 19) then tx, ty = px + rx * 0.36 - dx * 0.10, py + ry * 0.36 - dy * 0.10; break end
+            if i == 1 then side = -side end
+        end
+        play(ped, clips.dodge, side < 0.0, again, px, py, pz)
+        if again then set_off(1.25) end
+        LEG.l.a, LEG.l.b, LEG.l.free, LEG.r.a, LEG.r.b, LEG.r.free = 0.0, 0.15, false, 0.05, 0.20, false
+        if side < 0.0 then LEG.l.a, LEG.l.b, LEG.r.a, LEG.r.b = 0.05, 0.20, 0.0, 0.15 end
+        short("slip", SLIP, tx, ty)
+        f.turn = clamp(wrap(math.atan2(-dx, dy) - f.h0), -2.4, 2.4)
+        f.who = { h = h, x = x, y = y, z = pz, ox = 0.0, oy = 0.0 }
+        f.queue, f.press = 0.0, nil
+        f.last = math.max(f.last, 1.5)
+        fx.cue("leap", 0.7)
+    end
+    -- true: he does it now
+    local function answer(ped, px, py, pz, calm, cut)
+        if f.on and f.phase == "slip" then
+            if f.hold < SLIP - 0.001 then return true end
+            local h, more, press = f.who.h, f.queue > 0.0, f.press
+            local x, y, z = nil, nil, nil
+            if alive(h) then x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true) end
+            if not x or (x - px) ^ 2 + (y - py) ^ 2 > 81.0 or not begin(ped, px, py, pz, { h = h, x = x, y = y, z = z }, true) then ready(ped, px, py, pz)
+            elseif more then f.queue, f.press = S.BUFFER, press end              -- X in the middle of it: the one after it
+            return true
+        end
+        local m = f.meet
+        if not m then return false end
+        if f.now > m.till or f.down[m.h] or not alive(m.h) then f.meet = nil; return false end
+        if not ((f.on or calm) and (not f.on or cut)) then return false end      -- in the middle of a strike: as soon as that has landed
+        f.meet = nil
+        local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", m.h, true)
+        if not x then return false end
+        local a, l = m.a, math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+        if l > 9.0 then return false end
+        local text = string.format("countered with %s, %.2f s after the sign, %s%.1f m away", S.COUNTER_PAD, m.at, m.left and string.format("%.2f s before the blow, ", m.left) or "", l)
+        if l <= 2.0 then
+            a.slip, a.old_x, a.old_y = true, px, py                              -- his blow goes on, past him
+            if a.threat then over(a, text) else log("fight: strikes back " .. a.n .. "., " .. text) end
+            slip(ped, px, py, pz, m.h, a, x, y)
+            if f.tell then f.tell("counter", m.h) end
+            return true
+        end
+        a.struck = text
+        if begin(ped, px, py, pz, { h = m.h, x = x, y = y, z = z }, true) then
+            if f.tell then f.tell("counter", m.h) end
+            return true
+        end
+        a.struck = nil
+        return false
+    end
+
+    -- ===== the dodge =====
+    -- A: low and far, the way the stick points, or away from who is nearest. Three pieces of the model's motion: ahead, back, and to his left (or, as in a
+    -- mirror, to his right). He keeps his eyes on them. Feet that stand, stand: he pushes off with one, and both come down where he will be
+    do
+    local v = { queue = 0.0, row = 0, breath = 0.0, rx = 0.0, ry = 0.0, ex = 0.0, ey = 0.0, n = 0, s = {}, z = {} }
+    f.dodge, f.safe = v, false
+    local SPRINT = 0x8FFC75D6
+    local FRONT, STEP, WIDE = 0.55, 0.60, 0.62                                   -- his leading foot, how often the ground is looked at, and how much room somebody takes up
+    local function fly(u)                                                        -- off, the same speed all the way, and down
+        u = clamp(u, 0.0, 1.0)
+        if u < 0.25 then return u * u / 0.375 elseif u > 0.75 then return 1.0 - (1.0 - u) ^ 2 / 0.375 end
+        return (u - 0.125) / 0.75
+    end
+    -- how much room there is that way: people, walls, cars, a step that is too high, an edge. s, z: how high the ground is on the way
+    local function room(ped, px, py, level, ax, ay, want, s, z)
+        local far, why = want, nil
+        for i = 1, f.near do
+            local p = f.people[i]
+            local dx, dy = p.x - px, p.y - py
+            local along, aside = dx * ax + dy * ay, dx * ay - dy * ax
+            if along > 0.0 and math.abs(aside) < WIDE and not f.down[p.h] then
+                local l = along - math.sqrt(WIDE * WIDE - aside * aside)
+                if l < far then far, why = l, "somebody" end
+            end
+        end
+        local n, at, high = 1, 0.0, level
+        s[1], z[1] = 0.0, level
+        while at < far + FRONT - 0.01 and far > 0.0 do
+            local to = math.min(at + STEP, far + FRONT)
+            local x, y = px + ax * to, py + ay * to
+            local x0, y0, wall = px + ax * at, py + ay * at, nil
+            for k = -1, 1 do                                                     -- his knees, and both his shoulders
+                local up, ox, oy = k == 0 and 0.55 or 1.15, -ay * k * 0.2, ax * k * 0.2
+                local hx, _, _, reach = d.raycast(ped, x0 + ox, y0 + oy, high + up, x + ox, y + oy, high + up, 19)
+                if hx then wall = math.min(wall or 9.0, reach) end
+            end
+            if wall then
+                if at + wall - 0.48 < far then far, why = at + wall - 0.48, "a wall" end
+                break
+            end
+            local _, _, gz = d.raycast(ped, x, y, high + 1.1, x, y, high - 1.1, 17)
+            if not gz or math.abs(gz - high) > 0.45 then                         -- where exactly? His foot must not come down behind it
+                local lo, hi = at, to
+                for _ = 1, 3 do
+                    local m = (lo + hi) * 0.5
+                    local _, _, g = d.raycast(ped, px + ax * m, py + ay * m, high + 1.1, px + ax * m, py + ay * m, high - 1.1, 17)
+                    if g and math.abs(g - high) <= 0.45 then lo = m else hi = m end
+                end
+                if lo - FRONT < far then far, why = lo - FRONT, "an edge" end
+                break
+            end
+            n, at, high = n + 1, to, gz
+            s[n], z[n] = to, gz
+        end
+        return math.max(0.0, far), why, n
+    end
+    -- not enough room that way: a little to the left or right of it there may be more. free: no stick, then any way is good
+    local TRY = { 0.0, 0.45, -0.45, 0.85, -0.85, 1.35, -1.35, 1.9, -1.9 }
+    local s2, z2 = {}, {}
+    local function aim(ped, px, py, level, ax, ay, want, free)
+        local best, bx, by, far, why = -9.0, ax, ay, 0.0, nil
+        for i = 1, free and #TRY or 5 do
+            local c, s = math.cos(TRY[i]), math.sin(TRY[i])
+            local x, y = ax * c - ay * s, ax * s + ay * c
+            local l, w, n = room(ped, px, py, level, x, y, want, s2, z2)
+            local worth = l - (free and 0.45 or 0.9) * math.abs(TRY[i])
+            if i == 1 then why = w end
+            if worth > best then
+                best, bx, by, far, v.n = worth, x, y, l, n
+                for k = 1, n do v.s[k], v.z[k] = s2[k], z2[k] end
+            end
+            if i % 2 == 1 and far >= 0.70 * want then break end
+        end
+        return bx, by, far, why
+    end
+    -- who he keeps his eyes on: the one who is about to strike (f.threat, if there is one), else the closest, first of all the one he looks at already
+    local function eyes(px, py, h, turning)
+        if f.threat and f.threat.x then return f.threat end
+        local best, who = 1e9, nil
+        for i = 1, f.near do
+            local p = f.people[i]
+            if not f.down[p.h] then
+                local dx, dy = p.x - px, p.y - py
+                local cost = math.sqrt(dx * dx + dy * dy) + turning * math.abs(wrap(math.atan2(-dx, dy) - h))
+                if cost < best then best, who = cost, p end
+            end
+        end
+        return who
+    end
+    local function leap(ped, px, py, pz)
+        local again = f.on and f.w > 0.05
+        local h0 = f.on and f.heading or game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped) or 0.0
+        local _, _, gz = d.raycast(ped, px, py, pz + 0.3, px, py, pz - 2.2, 17)
+        if not gz or pz - gz > 1.45 then return "in the air" end
+        for i = 1, f.near do                                                     -- where they are now, not where they were at the last look around
+            local p = f.people[i]
+            if (p.x - px) ^ 2 + (p.y - py) ^ 2 < 25.0 and alive(p.h) then
+                local x, y = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", p.h, true)
+                if x then p.x, p.y = x, y end
+            end
+        end
+        local sx, sy = d.stick()
+        local much, ax, ay = math.sqrt(sx * sx + sy * sy), nil, nil
+        if much > 0.35 then
+            local cam = d.camera()
+            if cam then
+                local c, s = math.cos(cam.heading), math.sin(cam.heading)
+                ax, ay = (sx * c - sy * s) / much, (sx * s + sy * c) / much
+            end
+        elseif v.way then ax, ay = v.way[1], v.way[2] end                        -- where the stick was when he pressed A in the middle of a strike
+        local stick = ax ~= nil
+        if not ax then
+            local p = eyes(px, py, h0, 0.3)
+            local dx, dy = p and px - p.x or 0.0, p and py - p.y or 0.0
+            local l = math.sqrt(dx * dx + dy * dy)
+            if l > 0.05 then ax, ay = dx / l, dy / l else ax, ay = math.sin(h0), -math.cos(h0) end
+        end
+        local want = clamp(S.DODGE, 1.0, 4.0)
+        local far, why = 0.0, nil
+        ax, ay, far, why = aim(ped, px, py, gz, ax, ay, want, not stick)
+        if far < 0.40 then return "no room, " .. (why or "nothing") .. " in the way" end
+        -- which way he looks when he comes down, and which of the three that makes
+        local to = math.atan2(-ax, ay)
+        local look, p = to, eyes(px, py, h0, 1.0)
+        local fast = math.sqrt(f.vx * f.vx + f.vy * f.vy)
+        local runs = not f.on and fast > 1.8 and (f.vx * ax + f.vy * ay) / fast > 0.5      -- he runs that way already: then straight on
+        if p and not runs and math.abs(wrap(to - math.atan2(px - p.x, p.y - py))) > 0.90 then
+            local dx, dy = p.x - px - ax * far * 0.8, p.y - py - ay * far * 0.8
+            if dx * dx + dy * dy > 0.04 then look = math.atan2(-dx, dy) end
+        end
+        local a = wrap(to - look)
+        local part = math.abs(a) < 0.80 and "ahead" or math.abs(a) > 2.60 and "back" or "side"
+        local c, mir, h1 = clips["evade_" .. part], false, look
+        local mk = c.marks
+        if part == "side" then
+            mir = a < 0.0
+            h1 = look + 0.5 * wrap(a - (mir and -mk.course or mk.course))
+        else
+            h1 = part == "ahead" and to or look + 0.5 * wrap(a - mk.course)
+            -- he pushes off with the foot that is behind on that way. (A foot in the air doesn't push)
+            local s = {}
+            for side, leg in pairs(LEG) do
+                local x, y, z = leg.now[1], leg.now[2], leg.now[3]
+                if not again then x, y, z = d.bone_at(ped, leg.foot) end
+                s[side] = x and (x - px) * ax + (y - py) * ay + (z - gz > 0.32 and 1.0 or 0.0) or 0.0
+            end
+            local off = part == "ahead" and "r" or "l"
+            mir = s[off] > s[off == "l" and "r" or "l"] + 0.03
+        end
+        if not again then f.heading, f.yaw = h0, 0.0 end
+        if not (f.on and f.level) then f.level, f.rest = gz, clamp(pz - gz - 1.0, -0.03, 0.05) end
+        f.ground, f.edge, f.told_at, f.late = f.level, nil, nil, 0
+        play(ped, c, mir, again, px, py, pz)
+        if again then set_off(1.0) end
+        f.turn = wrap(h1 - f.h0)
+        v.part, v.h1, v.ax, v.ay, v.far, v.want, v.why, v.x0, v.y0 = part, h1, ax, ay, far, want, why, px, py
+        v.touch, v.stands = math.min(mk.on_left, mk.on_right), math.max(mk.on_left, mk.on_right)
+        -- what the piece goes by itself; the rest of the way comes while he flies
+        local ch, sh = math.cos(h1), math.sin(h1)
+        local x0, y0 = M_hips(c, 0.0, mir)
+        local x1, y1 = M_hips(c, mk.free, mir)
+        x1, y1 = x1 - x0, y1 - y0
+        v.ex, v.ey = ax * far - (x1 * ch - y1 * sh), ay * far - (x1 * sh + y1 * ch)
+        v.rx, v.ry = v.ex, v.ey
+        -- the way he is moving already goes over into it
+        x1, y1 = M_hips(c, 0.034, mir)
+        x1, y1 = (x1 - x0) / 0.034, (y1 - y0) / 0.034
+        v.gx, v.gy = clamp(f.vx, -7.0, 7.0) - (x1 * ch - y1 * sh), clamp(f.vy, -7.0, 7.0) - (x1 * sh + y1 * ch)
+        for side, leg in pairs(LEG) do
+            local left = (side == "l") ~= mir
+            leg.a, leg.on, leg.free = left and mk.left or mk.right, left and mk.on_left or mk.on_right, true
+            leg.b = math.min(leg.on - 0.02, leg.a + 0.17)
+            if leg.up > 0.0 then leg.a = leg.a * (1.0 - leg.up) end
+        end
+        if not f.on then f.w, f.ramp = 0.0, 0.0 end
+        f.on, f.phase, f.hit, f.out, f.hold, f.hand, f.limb, f.who, f.probe, f.own = true, "dodge", false, nil, 0.0, nil, nil, nil, nil, nil
+        f.real, f.after, f.struck, f.safe = 0.0, 0.0, false, true
+        f.lands = f.lands or 1.0                                                 -- (the guard after it asks for that, and there may not have been a strike yet)
+        if f.could or f.threat then f.last = math.max(f.last, 1.5) end           -- only while there is somebody to dodge: else A would never be the game's again
+        local b = f.second
+        if b and b.threat and b.phase ~= "blow" then b.past, b.old_x, b.old_y = (b.x - px) ^ 2 + (b.y - py) ^ 2 < 2.5 ^ 2 and "misses" or "stops", px, py end
+        local a = f.foe                                                          -- who is close to him strikes now, at where he stood. Who isn't gives it up
+        if a and a.threat and not a.own and a.phase ~= "blow" then a.past, a.old_x, a.old_y = (a.x - px) ^ 2 + (a.y - py) ^ 2 < 2.5 ^ 2 and "misses" or "stops", px, py end
+        v.foe = a and a.threat and a.h or nil
+        v.run, v.told, v.puff, v.count = nil, false, false, (v.count or 0) + 1
+        v.spot, v.walked = nil, nil
+        fx.cue("leap")
+        if f.tell then f.tell("dodge", far) end
+        return nil
+    end
+    -- A is his only while there is a fight. Held on after the dodge, it is the game's own again, and he sprints
+    function f.asked(dt)
+        if S.DODGE <= 0.0 then return end
+        local held = vise.input.pad_is_down(S.DODGE_PAD) == true and not (menu_open and vise.time.clock() - menu_open < 2.5)
+        local wants = held and not v.held or vise.input.just_pressed(S.DODGE_KEY) == true
+        v.held = held
+        v.breath = math.max(0.0, v.breath - dt)
+        if v.watch and f.lx then f.ran(f.lx, f.ly, dt) end
+        if v.breath <= 0.0 and not (f.on and f.phase == "dodge") then v.row = 0 end
+        if not (f.on and not f.hit and (f.phase == "strike" or f.phase == "dodge")) and v.breath <= 0.0 then v.queue = math.max(0.0, v.queue - dt) end
+        if wants and (f.on and not f.out and f.phase ~= "dodge" and f.phase ~= "guard" or (f.near > 0 or f.threat and f.threat.gun) and (f.last > 0.0 or f.threat)) then
+            v.queue, v.mine, v.way = f.on and S.BUFFER or 0.25, held, nil
+            local sx, sy = d.stick()
+            local much = math.sqrt(sx * sx + sy * sy)
+            local cam = much > 0.35 and d.camera() or nil
+            if cam then
+                local c, s = math.cos(cam.heading), math.sin(cam.heading)
+                v.way = { (sx * c - sy * s) / much, (sx * s + sy * c) / much }
+            end
+        end
+    end
+    function f.evade(ped, px, py, pz, calm)
+        if v.mine and not v.held then v.mine = nil end
+        if v.mine then
+            if v.queue > 0.0 or f.on and f.phase == "dodge" and not f.out and not v.run then if first("buttons") then hold(SPRINT) end else v.mine = nil end
+        end
+        if v.queue <= 0.0 or v.row >= 2 and v.breath > 0.0 then return end       -- two in a row, then he has to breathe
+        local can = not f.on and calm or f.on and (f.out or f.phase == "guard" or f.phase == "hurt" and f.hold > 0.135 or (f.phase == "dodge" or f.phase == "take") and f.hit or f.phase == "strike" and f.hit and f.after >= S.PAUSE)
+        if not can then return end
+        v.queue = 0.0
+        local no = leap(ped, px, py, pz)
+        if no then
+            v.mine = nil
+            v.no = (v.no or 0) + 1
+            if v.no <= 12 then log("fight: no dodge, " .. no) end
+        else v.row = v.row >= 2 and 1 or v.row + 1 end
+    end
+    -- Down again with the stick held: he keeps his speed and is moved on for a moment, while the game's own run starts under it. As soon as that is as
+    -- fast, it has him alone
+    function f.run_on(ped, px, py, pz, dt)
+        local r = v.run
+        local gx, gy = px - r.x, py - r.y
+        r.own = dt > 0.0 and (gx * r.ux + gy * r.uy) / dt or 0.0                 -- how fast the game moves him by itself
+        local fast = (v.held and vise.input.pad_is_down(S.DODGE_PAD) == true and 4.6 or 3.3) * r.far
+        local k = 1.0 - math.exp(-9.0 * dt)
+        r.vx, r.vy = r.vx + (r.ux * fast - r.vx) * k, r.vy + (r.uy * fast - r.vy) * k
+        local x, y = r.x + r.vx * dt, r.y + r.vy * dt
+        local l = math.sqrt((x - px) ^ 2 + (y - py) ^ 2)
+        local go = r.own < r.vx * r.ux + r.vy * r.uy and l < 0.5
+        local _, _, gz = nil, nil, nil
+        if go then
+            _, _, gz = d.raycast(ped, x, y, f.level + 1.35, x, y, f.level - 1.0, 17)
+            go = gz and math.abs(gz - f.level) < 0.45 and not d.raycast(ped, px, py, pz, x + r.ux * 0.35, y + r.uy * 0.35, pz, 19)
+                and not d.raycast(ped, x + r.uy * 0.3, y - r.ux * 0.3, pz, x - r.uy * 0.3, y + r.ux * 0.3, pz, 19)      -- nor along a wall with his shoulder in it
+            for i = 1, f.near do
+                local p = f.people[i]
+                local dx, dy = p.x - x, p.y - y
+                if dx * dx + dy * dy < 0.25 and dx * r.ux + dy * r.uy > 0.0 and not f.down[p.h] then go = false end
+            end
+        end
+        if go then
+            f.level = f.level + (gz - f.level) * (1.0 - math.exp(-28.0 * dt))
+            f.x, f.y, f.z, r.x, r.y = x, y, f.level + 1.0 + f.rest, x, y
+            f.put = (f.put or 0) + 1
+            if first("queue") then game("ENTITY::_SET_ENTITY_COORDS_NO_OFFSET_DEFERRED", "h,v3,b,b,b,f32->", ped, x, y, f.z, false, true, true, -1.0)
+            else d.place(ped, x, y, f.z) end
+        else r.x, f.level, f.x, f.y, f.z = nil, nil, px, py, pz end
+        look_there(ped, dt, true)
+    end
+    -- Down, and in his guard: for a moment he is held on the spot where he landed. A run the game was in the middle of when he jumped off would carry him on
+    function f.rest_here(ped, px, py, pz, dt)
+        local o = v.spot
+        o.time = o.time + dt
+        o.pulled = math.max(o.pulled, math.sqrt((px - o.x) ^ 2 + (py - o.y) ^ 2))
+        if o.time > 0.30 or o.pulled > 0.6 or not f.level then
+            v.spot, v.rested = nil, (v.rested or 0) + 1
+            if v.rested <= 12 or o.pulled > 0.10 and v.rested <= 40 then log(string.format("fight: after the dodge he stands in his guard%s", o.pulled > 0.05 and string.format(", the game pulled him %.2f m, he was held", o.pulled) or "")) end
+            return false
+        end
+        f.x, f.y, f.z = o.x, o.y, f.level + 1.0 + f.rest
+        move_to(ped, px, py, pz, o.x, o.y, f.z, dt)
+        if f.on then look_there(ped, dt, true) end
+        return true
+    end
+    -- for the log: does he really run on? If the game stands still twice, he is let go as after a strike, and that is it
+    function f.ran(px, py, dt)
+        local w = v.watch
+        w.time = w.time + dt
+        if f.on then v.watch = nil; return end
+        if w.time < 0.20 then return end
+        v.watch = nil
+        local sx, sy = d.stick()
+        if sx * sx + sy * sy < 0.5 then return end
+        local fast = math.sqrt((px - w.x) ^ 2 + (py - w.y) ^ 2) / w.time
+        v.stood = fast < 1.8 and w.own < 0.4 and (v.stood or 0) + 1 or 0
+        v.ran = (v.ran or 0) + 1
+        if v.ran <= 12 or v.stood > 0 and v.stood < 3 then log(string.format("fight: out of the dodge he runs on at %.1f m/s, the game had %.1f when it took over", fast, w.own)) end
+        if v.stood >= 2 then v.runs = false; log("fight: that doesn't work here, from now on he stands for a moment after a dodge") end
+    end
+    -- every frame of it
+    function f.evading(ped, px, py, pz, dt)
+        local c, mk = f.clip, f.clip.marks
+        local step = dt * S.SPEED
+        f.real, f.since, f.dt = f.real + step, f.since + step, dt
+        local t = math.min(f.real, c.seconds)
+        f.time = t
+        local sx, sy = d.stick()
+        local much = math.sqrt(sx * sx + sy * sy)
+        local walks = much > 0.3
+        if not f.hit and t >= mk.free then                                       -- from here on anything else may take over
+            f.hit = true
+            v.breath = 0.25
+            log(string.format("fight: dodge %d. %s, %.1f of %.1f m%s, free after %.2f s", v.count, v.part, math.sqrt((px - v.x0) ^ 2 + (py - v.y0) ^ 2), v.want, v.far < v.want - 0.05 and v.why and " (" .. v.why .. ")" or "", f.real))
+        end
+        f.safe = t < mk.free + 0.04
+        if S.STAY > 0.0 then
+            -- The stick gave the dodge its direction, and is still there when he comes down: that is no wish to run. He stays where he landed. Whoever still
+            -- holds it when he is through with it walks off, the game's way, and whoever lets go of it in the middle of that is back in his guard
+            if walks and not f.out and t >= mk.free + S.STAY then
+                local cam = d.camera()
+                f.out, f.aside, v.walked = 0.26, wrap((cam and wrap(cam.heading + math.atan2(-sx, sy)) or f.heading) - f.heading), true
+            elseif f.out and v.walked and much < 0.2 and f.ramp > 0.25 then
+                f.out, f.aside, f.left, v.walked = nil, nil, nil, nil
+                ready(ped, px, py, pz)
+                return
+            elseif t >= c.seconds - 0.001 and not f.out then
+                v.spot = { x = f.x or px, y = f.y or py, time = 0.0, pulled = 0.0 }
+                ready(ped, px, py, pz)
+            end
+        elseif walks and not f.out and t >= v.touch + 0.02 then                  -- the stick is held: he goes straight on, and the game takes over on the way
+            local cam = d.camera()
+            local h = cam and wrap(cam.heading + math.atan2(-sx, sy)) or f.heading
+            local ux, uy = -math.sin(h), math.cos(h)
+            if v.runs ~= false and not f.edge and v.vx and ux * v.ax + uy * v.ay > 0.5 then
+                f.out, f.aside = 0.34, wrap(h - f.heading)
+                v.run = { x = px, y = py, vx = v.vx, vy = v.vy, ux = ux, uy = uy, own = 0.0, far = 1.0 - 0.6 * smooth((math.abs(f.aside) - 1.2) / 1.2) }
+                for _, leg in pairs(LEG) do
+                    if f.since > leg.on - 0.03 then                              -- the foot he stands on stays a moment longer
+                        for i = 1, 7 do leg.from[i] = leg.now[i] end
+                        leg.a, leg.b, leg.up, leg.q = f.since + 0.08, f.since + 0.24, 0.0, nil
+                    end
+                    leg.on = nil
+                end
+            elseif t >= mk.free then f.out, f.aside = 0.24, wrap(h - f.heading) end
+        elseif t >= c.seconds - 0.001 and not f.out then ready(ped, px, py, pz) end
+        if f.out and (f.left or math.abs(f.yaw)) > 0.7 and f.waits < 0.35 then f.waits = f.waits + dt
+        else f.ramp = clamp(f.ramp + (f.out and -dt / f.out or dt / 0.11), 0.0, 1.0) end
+        f.w = smooth(f.ramp)
+        if f.out and f.ramp <= 0.0 then
+            if v.run then v.watch = { time = 0.0, x = px, y = py, own = v.run.own } end
+            f.stop()
+            return
+        end
+        check(ped)
+        if v.run and v.run.x then f.run_on(ped, px, py, pz, dt); return end
+        if f.out or f.phase == "guard" then
+            f.level, f.x, f.y, f.z = f.out and nil or f.level, px, py, pz
+            look_there(ped, dt, true)
+            return
+        end
+        f.turned = f.turn * smooth(t / (0.92 * v.touch))
+        f.heading = wrap(f.h0 + f.turned)
+        local ch, sh = math.cos(v.h1), math.sin(v.h1)
+        local hx, hy = M_hips(c, t, f.mir)
+        hx, hy = hx - f.home_x, hy - f.home_y
+        local k, u = fly((t - mk.air) / (mk.down - mk.air)), math.min(1.0, t / v.touch)
+        local go = v.touch * u * (1.0 - u) * (1.0 - u)
+        local x, y = v.x0 + hx * ch - hy * sh + v.ex * k + v.gx * go, v.y0 + hx * sh + hy * ch + v.ey * k + v.gy * go
+        v.rx, v.ry = v.ex * (1.0 - k), v.ey * (1.0 - k)
+        for i = 1, f.near do                                                     -- somebody has run into his way
+            local p = f.people[i]
+            local dx, dy = p.x - x, p.y - y
+            if not f.edge and dx * dx + dy * dy < 0.16 and dx * v.ax + dy * v.ay > 0.0 and not f.down[p.h] then f.edge = { px, py } end
+        end
+        if not f.edge then
+            local s = (x - v.x0) * v.ax + (y - v.y0) * v.ay                      -- how high the ground is there: a kerb is a slope to him, not a jump
+            local i = 1
+            while i < v.n - 1 and v.s[i + 1] < s do i = i + 1 end
+            local z = v.z[i] or f.level
+            if v.n > i then z = z + (v.z[i + 1] - z) * clamp((s - v.s[i]) / math.max(0.01, v.s[i + 1] - v.s[i]), 0.0, 1.0) end
+            local _, _, gz = d.raycast(ped, x, y, z + 1.35, x, y, z - 1.35, 17)
+            if not gz or math.abs(gz - z) > 0.60 then f.edge = { px, py }
+            else f.level = f.level + ((t > v.touch and gz or z) - f.level) * (1.0 - math.exp(-28.0 * dt)) end
+        end
+        if f.edge then x, y, v.rx, v.ry = f.edge[1], f.edge[2], 0.0, 0.0 end
+        if f.x and dt > 0.0 then v.vx, v.vy = (x - f.x) / dt, (y - f.y) / dt end
+        f.x, f.y, f.z = x, y, f.level + 1.0 + f.rest
+        move_to(ped, px, py, pz, x, y, f.z, dt)
+        if not f.on then return end
+        look_there(ped, dt, false)
+        if not v.puff and t >= v.touch then v.puff = true; fx.puff(x + v.ax * 0.2, y + v.ay * 0.2, f.level, 0.5, 0.7) end
+    end
+    end
+
+    -- ===== for the other moves: the takedown out of the glide, the smoke bomb =====
+    -- Is he free for something else? Not in a strike, a counter, a dodge or a hit
+    function f.free() return not f.on or f.out ~= nil or f.phase == "guard" end
+    -- Somebody has just been hit by something else, and that was enough for him: he is out like after the last strike. dx, dy: that way he goes. x, y, z: where
+    function f.fell(ped, h, dx, dy, x, y, z, power)
+        if f.down[h] or f.loose[h] or not alive(h) or not there(h) or game("PED::IS_PED_RAGDOLL", "h->b", h) == true then return false end
+        local a, b, c = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", h, true)
+        if not a then return false end
+        f.look, scan = 0.0, nil                                                  -- in the air nobody has counted them: who else is here now
+        for _ = 1, 10 do look(ped, x, y, c, 0.0); if not scan then break end end
+        local rec = left(h)
+        f.count, f.last, f.walked = f.count + 1, S.LASTS, nil
+        f.tell("hit", h, f.count)
+        hurt(ped, h, rec, S.HEALTH, true)
+        power = power or 1.0
+        fx.hit(x, y, z, dx, dy, power + 0.3, true, 1.0)
+        fx.cue("knockout")
+        fx.jolt(1.25 * S.SHAKE)
+        d.shake(220, 250)
+        out(ped, h, dx, dy, a, b, c, power)
+        f.tell("out", h, f.count)
+        f.finish(ped, f.px or x, f.py or y, h, a, b, c)
+        return true
+    end
+    -- He stands, and whatever had him has let go: into his guard, from the pose he has. false: there is nobody to fight with
+    -- move, at: out of this move, from this moment on, all of him is in it now
+    function f.enter(ped, px, py, pz, move, at)
+        if f.near == 0 or f.no then return false end
+        -- or move = a table of turns: out of these, and at = how much lower his hips are in them
+        local given = type(move) == "table"
+        local c = given and move or move and clips[move]
+        if c then
+            bones(ped)
+            local up = at
+            if not given then local _, _, u = M_hips(c, at, false); up = u end
+            local h = game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped) or 0.0
+            for _, name in ipairs(list) do
+                local q, e = shown[name], before[name]
+                local x, y, z, w = M_turn(c, name, at, false)
+                if x then q[1], q[2], q[3], q[4] = x, y, z, w end
+                e[1], e[2], e[3], e[4] = q[1], q[2], q[3], q[4]
+            end
+            local ch, sh = math.cos(h), math.sin(h)
+            for _, leg in pairs(LEG) do
+                local x, y, z, qx, qy, qz, qw = recorded(c, at, false, leg, up)
+                local n = leg.now
+                n[1], n[2], n[3] = px + x * ch - y * sh, py + x * sh + y * ch, pz + z
+                n[4], n[5], n[6], n[7] = mul(0.0, 0.0, math.sin(h * 0.5), math.cos(h * 0.5), qx, qy, qz, qw)
+            end
+            f.heading, f.yaw, f.level, f.up, f.up_was = h, 0.0, nil, up, up
+            f.x, f.y, f.z = px, py, pz
+            f.on, f.w, f.ramp = true, 1.0, 1.0
+        end
+        shared(ped, px, py, pz, f.on and f.w > 0.05)
+        local again = f.on and f.w > 0.05
+        play(ped, clips.guard, round(clips.guard), again, px, py, pz)
+        LEG.l.a, LEG.l.b, LEG.l.free, LEG.r.a, LEG.r.b, LEG.r.free = 0.02, 0.26, false, 0.12, 0.38, false
+        f.real, f.lands = f.real or 0.0, f.lands or 1.0
+        if not again then f.w, f.ramp = 0.0, 0.0 end
+        f.on, f.phase, f.hold, f.hit, f.out, f.hand, f.ped = true, "guard", 0.0, true, nil, nil, ped
+        f.last = math.max(f.last, 2.0)
+        return true
+    end
+
+    -- ===== the count, and slow motion on the last one =====
+    -- What happens is told to whoever wants to know (f.events, functions(kind, a, b)): "hit" (who, how many in a row), "out" (who, how many),
+    -- "last" (who, how many): that was the last one, "counter" (who), "dodge", "broken" (why, how many it was)
+    f.events = {}
+    -- one word at the right moment, for whoever listens (the voice)
+    local function word(what) if vise.events and vise.events.emit then pcall(vise.events.emit, "batman:moment", { what = what }) end end
+    function f.tell(kind, a, b)
+        if kind == "hit" then
+            if d.struck then pcall(d.struck, a) end                              -- whoever marks targets wants to know who was hit
+            if sides and sides.of(a) == "foe" then sides.hurt(a); if f.disarm and sides.with(a) == "gun" then f.disarm(a) end end      -- a gun at the first hit, a bat or a knife only when he is out
+            if not f.fighting then f.fighting = true; word("fight_start") end
+            if b == 10 then word("combo10") end
+        elseif kind == "out" then word("ko") elseif kind == "counter" or kind == "dodge" or kind == "takedown" then word(kind) end
+        if slow and (kind == "counter" or kind == "dodge") then slow.ease() end
+        if show and S.COUNT > 0.0 then
+            if kind == "hit" then show.count(b, S.COUNT, f.heavy); f.heavy = nil
+            elseif kind == "counter" then f.heavy = true
+            elseif kind == "last" then show.last()
+            elseif kind == "broken" then show.over(a) end
+        end
+        for i = #f.events, 1, -1 do
+            local fine, why = pcall(f.events[i], kind, a, b)
+            if not fine then table.remove(f.events, i); log("fight: somebody who listens made a mistake and isn't told any more, " .. string.sub(tostring(why), 1, 120)) end
+        end
+    end
+    f.word = word
+    -- a batarang has hit somebody in the middle of a fight: that counts too
+    function f.also(h)
+        if S.COUNT <= 0.0 or f.last <= 0.0 and not f.on or f.down[h] then return end
+        f.count, f.last = f.count + 1, math.max(f.last, S.LASTS)
+        f.bladed = f.bladed or {}
+        f.bladed[h] = f.now
+        f.tell("hit", h, f.count)
+    end
+    -- Was h the last of them? Nobody else he has hit is still there (12 m), nobody else is at him, and he isn't on his way to the next one already.
+    -- Gives back why not
+    local function not_last(ped, px, py, h, x, y, z)
+        for k = 1, 2 do
+            for o, r in pairs(k == 1 and f.hurt or f.bladed or {}) do
+                if o ~= h and not f.down[o] and (k == 1 and r.n > 0 and f.now - r.time or k == 2 and f.now - r or 99.0) < 30.0 and alive(o) and there(o) then
+                    local a, b, c = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", o, true)
+                    if a and (a - x) ^ 2 + (b - y) ^ 2 < 144.0 and math.abs(c - z) < 4.0 then return string.format("another one he has hit is still there, %.0f m away", math.sqrt((a - x) ^ 2 + (b - y) ^ 2)) end
+                end
+            end
+        end
+        if show.warned(h) then return "somebody is about to strike him" end
+        for i = 1, f.near do
+            local o = f.people[i].h
+            if o ~= h and not f.down[o] and alive(o) and sides and sides.of(o) == "foe" then return "another robber is still there" end
+            if o ~= h and not f.down[o] and alive(o) and first("combat") and game("PED::IS_PED_IN_COMBAT", "h,h->b", o, ped) == true then return "somebody else is fighting him" end
+        end
+        if f.queue > 0.0 and (choose(ped, px, py, z, f.press) or choose(ped, px, py, z, nil, true)) then return "he goes on" end
+        return nil
+    end
+    -- somebody has just been knocked out
+    function f.finish(ped, px, py, h, x, y, z, touch)                            -- touch: only a short one, not as slow (the takedown)
+        if not show or S.SLOW <= 0.0 and S.COUNT <= 0.0 and #f.events == 0 then return end
+        local why = not_last(ped, px, py, h, x, y, z)
+        if why then log("fight: not the last one: " .. why); return end
+        if S.SLOW > 0.0 and slow.start(touch and math.max(S.SLOW, 0.50) or S.SLOW, touch and math.min(S.SLOW_FOR, 0.45) or S.SLOW_FOR, ped) then
+            -- the moment both of them stand still is as long as ever, or it would look like a still picture
+            f.bite = slow.set
+            if f.down[h].fly then f.down[h].fly.bite = slow.set end
+            log("fight: the last one: slow motion")
+        end
+        f.tell("last", h, f.count)
+    end
+    function f.broken(why)
+        if f.count > 0 then f.tell("broken", why, f.count) end
+        f.count, f.flown, f.fist = 0, 0, 0
+        if why then f.last = math.min(f.last, 1.0) end
+    end
+
     -- ===== every frame. free: nothing else has him. calm: he stands or walks, he doesn't fall. Gives back true while a strike must not be cut off =====
     function f.step(ped, px, py, pz, dt, free, calm)
         f.now = f.now + dt
@@ -1624,17 +3192,30 @@ function F.new(d)
         f.last = math.max(0.0, f.last - dt)
         if f.last <= 0.0 and f.count > 0 then
             log(string.format("fight: over after %d hits", f.count))
-            f.count, f.flown, f.fist = 0, 0, 0
+            f.broken()
         end
+        if f.last <= 0.0 and f.fighting then f.fighting = nil; f.word("fight_over") end
+        f.him, f.px, f.py, f.pz, f.open = ped, px, py, pz, free and calm and not f.no
         tend(px, py, dt)
+        if S.FIGHT_BACK > 0.0 then foes(ped, px, py, pz, dt) end
+        if f.armed then f.armed.step(ped, px, py, pz, dt) end
+        f.threat = f.foe and f.foe.threat and f.foe or f.armed and f.armed.at or nil                       -- who is about to strike: for the dodge
         fx.step(dt, f.near > 0)
+        if show then show.step(f.last) end
+        if slow and slow.on and not free and not f.flies then slow.off("something else has him") end      -- f.flies: the takedown out of the glide, that is a strike too
         local held = vise.input.pad_is_down(S.PAD) == true
         local wants = held and not f.held or vise.input.just_pressed(S.KEY) == true
         f.held = held
-        if not (f.on and f.phase == "strike" and not f.hit) then f.queue = math.max(0.0, f.queue - dt) end      -- a press never gets old before the strike has landed
+        if not (f.on and (f.phase == "strike" or f.phase == "dodge") and not f.hit) then f.queue = math.max(0.0, f.queue - dt) end      -- a press never gets old before the strike has landed
         if wants then f.queue, f.press = f.on and S.BUFFER or 0.25, nil end
+        f.asked(dt)
+        if f.take then f.take.asked(dt); f.take.look(dt) end
         if not free then
+            if (f.hands or 0.0) > f.now then                                     -- he was aiming and pressed something: his hands are free in a moment, and the press counts
+                if S.FIGHT_BACK > 0.0 and S.COUNTER > 0.0 then parry(dt) end
+            else f.dodge.queue, f.meet = 0.0, nil end
             if f.on then f.stop("something else has him") end
+            if f.take then f.take.want = 0.0 end
             return false
         end
         if f.checked ~= ped or f.no and f.now > (f.retry or 0.0) then f.no = nil end
@@ -1643,34 +3224,88 @@ function F.new(d)
             if f.on then f.stop("his body can't be moved") end
             return false
         end
+        crime(px, py, pz, dt)
         look(ped, px, py, pz, dt)
         local p, way = choose(ped, px, py, pz, f.queue > 0.0 and f.press or nil)
-        if not p and f.on and f.queue > 0.0 then p = choose(ped, px, py, pz, nil, true) end      -- the stick points at nobody: then the closest one
+        if not p and (f.on or f.crooks) and f.queue > 0.0 then p = choose(ped, px, py, pz, nil, true) end      -- the stick points at nobody: then the closest one
+        if f.goal then                                                           -- a certain one, pressed in the middle of a dodge
+            if f.queue <= 0.0 or f.down[f.goal] or wants then f.goal = nil
+            else for i = 1, f.near do if f.people[i].h == f.goal then p, way = f.people[i], nil end end end
+        end
         if p and not f.hello then f.hello = true; d.say("Fight: press " .. S.PAD .. " near somebody"); log("fight: ready, " .. f.near .. " close by") end
         if wants and way then f.press = way end
+        if wants and p and slow and slow.on then slow.ease() end                 -- on to the next one, at full speed
         if (p or f.on) and first("buttons") then                                 -- X is his fist now, not the game's jump or punch
             hold(JUMP)
             for _, b in ipairs(HITS) do hold(b) end
-            if f.on and (not f.out or f.ramp > 0.6) then for _, b in ipairs(WALK) do hold(b) end end
+            if f.on and (not f.out or f.ramp > 0.6) and not (f.phase == "hurt" and f.hold > 0.135) and not (f.phase == "dodge" and f.dodge.run) then for _, b in ipairs(WALK) do hold(b) end end
         end
-        local cut = f.on and (f.phase == "guard" or f.out or f.hit and f.time >= f.clip.marks.hit + f.clip.marks.cut / S.NEXT)
-        if f.queue > 0.0 and p and (f.on or calm) and (not f.on or cut) then begin(ped, px, py, pz, p) end
+        if S.FIGHT_BACK > 0.0 and S.COUNTER > 0.0 then parry(dt) end
+        if f.dodge.queue > 0.0 or f.dodge.mine then f.evade(ped, px, py, pz, calm) end
+        local landed = f.on and f.phase == "strike" and f.hit and f.time >= f.clip.marks.hit + f.clip.marks.cut / S.NEXT
+        local cut = landed or f.on and (f.phase == "guard" or f.out or f.phase == "hurt" and f.hold > 0.135 or f.phase == "dodge" and (f.hit or S.STAY > 0.0 and f.time >= f.dodge.stands) or f.phase == "take" and f.hit)
+        if f.take and f.take.want > 0.0 and f.take.try(ped, px, py, pz, p, (f.on or calm) and (not f.on or cut or f.phase == "strike" and not f.hit and f.real < 0.30)) then f.parry, f.meet = 0.0, nil
+        elseif (f.meet or f.phase == "slip") and answer(ped, px, py, pz, calm, cut) then
+        elseif f.queue > 0.0 and p and (f.on or calm) and (not f.on or cut) then begin(ped, px, py, pz, p) end
+        if f.barred and (f.on or not p or f.queue <= 0.0) then                   -- X, and nobody else he could go for either: say why nothing happens
+            if not f.on and S.TELLS ~= 0 and f.now > (f.told_way or 0.0) then f.told_way = f.now + 3.0; d.say("Something is in the way", 2.0) end
+            f.barred = nil
+        end
         if not f.on then return false end
         f.ped = ped
         d.protect(ped, dt)
+        if f.phase == "slip" or f.phase == "hurt" then shortly(ped, px, py, pz, dt); return f.on and f.phase == "slip" end
+        if f.phase == "dodge" then f.evading(ped, px, py, pz, dt); return f.on and f.phase == "dodge" and not f.hit end
+        if f.phase == "take" then f.take.step(ped, px, py, pz, dt); return f.on and f.phase == "take" and not f.hit end
         strike(ped, px, py, pz, dt)
         return f.on and f.phase == "strike" and not (f.hit and f.time >= f.clip.marks.hit + f.clip.marks.cut / S.NEXT)
     end
     function f.clear(ped)
+        if slow then slow.off("everything stops") end
+        if show then show.clear() end
+        if f.take then f.take.clear() end
+        if f.armed then f.armed.clear() end
         for h in pairs(f.shook) do pcall(vise.anim.pose.clear, h) end
         for h, v in pairs(f.down) do if v.fly and not v.fly.drop then limp(h, 14.0, 1) end end      -- in the middle of the last hit: he still goes down
         if f.testing then tested(false) end                                      -- nobody counts on from here, and it must not look like a crash
         fx.clear()
+        if f.foe then over(f.foe, "everything stops") end
+        if f.second then over(f.second, "everything stops") end
+        f.second, f.locked, f.goal = nil, nil, nil
+        f.foe, f.foe_next, f.meet, f.parry, f.could, f.quiet, f.mine, f.wild, f.brawl, f.threat = nil, nil, nil, 0.0, false, nil, nil, nil, nil, nil
+        f.dodge.queue, f.dodge.row, f.dodge.mine, f.dodge.breath = 0.0, 0, nil, 0.0
+        f.bladed = nil
         f.flesh, f.probe = {}, nil
         f.shook, f.last, f.count, f.lx, f.own, f.hip_l = {}, 0.0, 0, nil, nil, nil
         f.stop("everything stops")
     end
-    function f.unload() tested(false) end                                        -- closed on purpose, not by a crash
+    function f.unload() if f.take then pcall(f.take.clear) end; tested(false) end      -- closed on purpose, not by a crash
+    -- the takedown lies in files of its own. Without them there is none, and nothing else changes
+    do
+        local fine, why = pcall(function()
+            local K, pair = require("batman_fight_takedown"), require("batman_fight_pair")
+            f.lend = { set = S, first = first,                                       -- (the Batclaw uses it too)
+                drawn = drawn,
+                around = function(ped, x, y, z) f.look, scan = 0.0, nil; for _ = 1, 10 do look(ped, x, y, z, 0.0); if not scan then break end end end,
+                clamp = clamp, smooth = smooth, wrap = wrap, alive = alive, there = there, left = left, able = able, hurt = hurt, flesh = flesh, limp = limp, slide = slide, pose_of = pose_of,
+                shared = shared, play = play, set_off = set_off, ready = ready, move_to = move_to, look_there = look_there, recorded = recorded, hips = M_hips, legs = LEG,
+                menu = function() return menu_open ~= nil and vise.time.clock() - menu_open < 2.5 end,
+                -- whoever was about to strike lets it be, and nobody begins for so long
+                others = function(h, long)
+                    for i = 1, 2 do
+                        local a = i == 1 and f.foe or f.second
+                        if a and a.threat and not a.own and a.h ~= h and a.phase ~= "blow" then a.past, a.why, a.old_x, a.old_y = "stops", "he waits", f.px, f.py end
+                    end
+                    f.foe_wait = math.max(f.foe_wait or 0.0, long)
+                end }
+            f.take = K.new(f, f.lend, d, pair)
+        end)
+        if not fine then log("fight: no takedowns, " .. string.sub(tostring(why), 1, 120)) end
+    end
+    if sides then
+        local fine, why = pcall(function() f.armed = require("batman_fight_armed").new(f, d, sides, show, first, S) end)
+        if not fine then log("fight: no robbers with weapons, " .. string.sub(tostring(why), 1, 120)) end
+    end
     return f
 end
 

@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.4.0
+
+The big one. Everything as it is on my main PC.
+
+**Batmobiles**
+- **New:** two cars, the Batmobile and the Batmobile 1989, with a jet and with guns that turn and aim
+- **New:** he gets in and out like Batman, one hand on the edge and over it, also while the car still rolls. At speed he leaps out, up and into the glide
+- **New:** call it, and it drives to you by itself: hold D-pad left, then Y
+
+**Suits and cape**
+- **New:** the 1970s suit, my own model, beside Batman Classic. Changed in the menu while playing
+- **Better:** the cape moves in the wind, on foot, in the glide, in the crouch and in the car. How stiff and heavy it is can be set
+
+**Fight**
+- **New:** they strike back. Counter with Y, dodge with A, two takedowns with X and Y, a hit counter, and slow motion on the last hit
+- **New:** the takedown out of the glide: Y while somebody is marked
+- **New:** aimed batarangs at up to three people, the Batclaw, and the smoke bomb
+
+**Getting around**
+- **New:** a real grapnel gun with line and claw, and a mark for what it takes. It takes cars, boats and helicopters too
+- **New:** the perch on a roof edge, and the superhero landing with smoke and a shockwave
+
+**The city**
+- **New:** crimes while the Bat-Signal burns: mugging, robbery, beating, carjacking
+- **New:** Batman's own weather: storm, fog, wind and lightning
+- **New:** his voice, 17 lines, by himself or with a click of the right stick
+- **Fixed for good:** in rain the Bat-Signal broke up into boxes. In the wet a soft light of its own burns now, and the bright one comes back when it has been dry for a while
+
+**Menu and install**
+- **New:** a menu for everything: hold D-pad left, then B. It remembers what you set
+- **New:** INSTALL.bat puts in both suits, both cars and all the rest, checks every file of the mod after copying it, and brings my menu settings to a new PC
+- **New:** REMOVE-MOD.bat takes the mod out again, SUIT-BACK.bat brings back the suit from before, SUIT-SMALLER-PICTURES.bat is there if the 1970s suit looks wrong
+- **Better:** CHECK.bat compares every file of the mod with this version, so an old file is found too
+
 ## 1.3.0
 
 - **New: the fight.** X beside somebody strikes, and the next press takes him on to the next one: punches, kicks, and leaps of up to 7 meters
@@ -47,5 +81,4 @@ First public release.
 - Silent cape sway while walking and running
 
 ## Planned
-- The rest of the fight: counter, dodge, a hit counter on the screen, slow motion on the last hit
-- An in-game menu for buttons and volumes
+- Levels: something to earn for what you do in the city

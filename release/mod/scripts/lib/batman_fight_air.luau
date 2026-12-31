@@ -1,4 +1,3 @@
--- Vice Knight 1.3.0 by Christfitness
 -- Batman's flying moves: kicks, the flip and the diving punch. batman_fight.luau reads this file. It belongs in scripts\lib.
 -- The motion is from the project "Batman-Arkham-Combat" by Mix and Jam (Andre Cardoso), https://github.com/mixandjam/Batman-Arkham-Combat,
 -- MIT License, Copyright (c) 2021 Mix and Jam. Its animations are from Mixamo (Adobe). Here they are turned into moves for this skeleton.

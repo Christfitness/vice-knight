@@ -1,6 +1,6 @@
--- Vice Knight 1.3.0 by Christfitness: grapple, glide, dive, batarang and the fight - story mode only
--- The moves of his throw and of the grapple shot are in scripts\lib\batman_moves.luau, the fight is in scripts\lib\batman_fight*.luau.
--- Without those files he still flies and throws, only his arm stays down and he doesn't fight.
+-- Batman grapple + glide (test 11) - story mode only
+-- The moves of his throw are in scripts\lib\batman_moves.luau. Without that file he still flies and
+-- throws, only his arm stays down.
 --
 --   GRAPPLE  G, or double-tap D-pad left
 --            nothing held:       he is hauled in and climbs onto the roof
@@ -29,7 +29,7 @@
 -- turns into a glide follow the ideas of the mod "Grapple Swing 2.2.0" for Arkham Knight, written new for this game.
 
 -- ===== the three sounds: this is where to change them =====
--- Files go in scripts\batman_sounds. The game's script loader plays .wav and .opus, not .mp3.
+-- Files go in bin\scripts\batman_sounds. The game's script loader plays .wav and .opus, not .mp3.
 -- Only one of them is ever to be heard: the hook goes first, then whichever wind fits what he is doing.
 local HOOK_SOUND = "batman_sounds/grapple_fire.wav"     -- once, on the frame the hook is fired
 local WIND_SOUND = "batman_sounds/cape_wind.wav"        -- over and over while he glides
@@ -444,6 +444,7 @@ local pose = {
     legs = at(0.0), trail = at(0.0), fall = at(0.0), hurry = nil, air = at(0.0), wave = 0.0, flick = 0.0, bank_was = 0.0, arm = 0.0, cape_rows = false,
 }
 local pose_show = false                  -- the pose on the ground, to look at
+pose.sw = { fight = true, glide = true, grapple = true, batarang = true, wind_glide = 1.0, wind_dive = 1.0, hook = 1.0 }      -- what the menu can switch off
 local pose_dead = nil                    -- why the pose can't be used
 local pose_rows, pose_set = {}, {}
 for name in pairs(POSE) do pose_rows[name] = { rot = { x = 0.0, y = 0.0, z = 0.0, w = 1.0 } }; pose_set[name] = pose_rows[name] end
@@ -489,6 +490,7 @@ local function pose_clear(ped)
     if pose.on and ped then pcall(vise.anim.pose.clear, ped) end
     pose.on, pose.weight, pose.open, pose_show = false, 0.0, 0.0, false
     foot.gain, foot.was, foot.arm, foot.legs, bat.alone = 0.0, nil, nil, nil, nil
+    if pose.nel then pose.nel.done() end
     for name in pairs(bat.rows) do foot.rows[name] = nil end
 end
 
@@ -512,6 +514,7 @@ do
     if not bat.moves then log("moves: " .. string.sub(tostring(m), 1, 150)) end
 end
 bat.clips, bat.turns, bat.from, bat.names = {}, {}, {}, { foot = {}, legs = {}, air = {} }
+bat.kind, bat.grip, bat.t0 = "throw_", 0.0, 0.0
 -- a turn between two others; k above 1 goes on past the second one
 local function between(ax, ay, az, aw, bx, by, bz, bw, k)
     local d = ax * bx + ay * by + az * bz + aw * bw
@@ -552,10 +555,10 @@ bat.spine = { "skel_spine1", "skel_spine2", "skel_spine3", "skel_spine4", "skel_
 local function throw_arm(rows, air)
     local M, t = bat.moves, bat.time
     if not M or not t then return end
-    local stand, walk = bat.clips.throw_stand, bat.clips.throw_move
-    local clip = air and bat.clips.throw_air or stand
+    local stand, walk = bat.clips[bat.kind .. "stand"], bat.clips[bat.kind .. "move"]
+    local clip = air and bat.clips[bat.kind .. "air"] or stand
     local idle = M.idle
-    local grip = smooth(t / 0.06)                                                              -- the hand closes on the blade
+    local grip = smooth((t - (bat.grip or 0.0)) / 0.06)                                                              -- the hand closes on the blade
     local open = smooth((t - bat.release) / 0.05)                                              -- and lets it go
     for _, name in ipairs(air and bat.names.air or bat.names.foot) do
         local i, x, y, z, w = idle[name], nil, nil, nil, nil
@@ -1035,6 +1038,7 @@ local function foot_step(ped, px, py, pz, dt)
         if loaded and not foot.loaded then foot.loaded = true; log("cape on foot: he carries something, so it hangs still until he puts it down") end
         foot.busy = loaded or game("PED::IS_PED_RAGDOLL", "h->b", ped) == true
     end
+    if pose.cloth and pose.cloth.on then pose.cloth.foot(ped); return end                       -- the new suits: the cape is cloth
     local b = foot.bones
     local fight = bat.fight
     local fights = fight and fight.on and not fight.no
@@ -1052,6 +1056,7 @@ local function foot_step(ped, px, py, pz, dt)
     end
     if not lx_ or not rx_ or not sx_ or not ax_ or not bx_ then foot_fade(dt); return end
     local h = fights and fight.heading or not fights and game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped) or nil
+    if h and bat.draw and not fights then h = h + bat.draw.yaw end                            -- turned further than the game knows
     -- he has turned a little since the last picture, and his bones with him
     local more = h and foot.head and not fights and wrap(h - foot.head) or 0.0
     if math.abs(more) > 0.35 then more = 0.0 end
@@ -1230,6 +1235,24 @@ local function foot_step(ped, px, py, pz, dt)
         foot.fade(foot.five[3], foot.hands / before, dt)
         foot.fade(foot.five[4], foot.hands / before, dt)
     end
+    if not foot.out(ped) then return end
+    -- for the log, once: does it move?
+    if v > 1.0 and foot.told >= 0.0 then
+        foot.told = foot.told + dt
+        if foot.told > 2.0 then
+            foot.told = -1.0
+            local cx, cy, cz = bone_at(ped, CAPE.mid.name)
+            local gx, gy, gz = bone_at(ped, "skel_spine6")
+            local p = cape_rows[CAPE.mid.name].pos
+            log(string.format("cape on foot at %.1f m/s: hem %.0f cm back, folds %.2f and %.2f, his pace off by %.0f %%, hands %s, middle bone %s", v, -foot.m.out[2] * 100, foot.odd, foot.even,
+                100.0 * foot.pace / usual, foot.no_hands and "not found" or foot.hands > 0.0 and "in" or "out",
+                cx and gx and string.format("%.2f m out, sent %.2f", math.sqrt((cx - gx) ^ 2 + (cy - gy) ^ 2 + (cz - gz) ^ 2), math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)) or "not found"))
+        end
+    end
+end
+-- what is sent on foot: the cape, and with it the arm that throws or his whole body in a fight. true: it was taken
+function foot.out(ped)
+    local fight = bat.fight
     -- the arm that throws goes with it. There is one weight for all of it: the cape is sent so much further that it stays the same
     foot.opt.weight = 1.0
     if foot.fights and not (fight and fight.on) then
@@ -1261,7 +1284,8 @@ local function foot_step(ped, px, py, pz, dt)
         for name in pairs(bat.rows) do foot.rows[name] = nil end
         pcall(vise.anim.pose.clear, ped)
     end
-    foot.send(foot.opt.weight)
+    if bat.draw then bat.draw.root(ped, foot.rows) end
+    if pose.cloth and pose.cloth.on then pose.cloth.on_foot(foot.rows, foot.opt.weight) else foot.send(foot.opt.weight) end
     local fine, done, why = pcall(vise.anim.pose.set_many, ped, foot.rows, foot.opt)
     if (not fine or done == false) and foot.fights then
         fight.no, fight.retry, foot.fights = true, fight.now + 1.0, nil
@@ -1274,6 +1298,7 @@ local function foot_step(ped, px, py, pz, dt)
         log("batarang: his arm can't be moved, " .. string.sub(tostring(fine and why or done), 1, 100))
         return
     end
+    if fine and done == false and why == "bone_not_found" and pose.cloth and pose.cloth.on then pose.cloth.lacks("on foot"); return end
     if fine and done == false and why == "bone_not_found" and not foot.no_hands then             -- without the two on his hands, then
         foot.no_hands, foot.hands = true, 0.0
         foot.rows[CAPE.l.far.name], foot.rows[CAPE.r.far.name] = nil, nil
@@ -1289,19 +1314,7 @@ local function foot_step(ped, px, py, pz, dt)
         return
     end
     pose.on, foot.now = true, true
-    -- for the log, once: does it move?
-    if v > 1.0 and foot.told >= 0.0 then
-        foot.told = foot.told + dt
-        if foot.told > 2.0 then
-            foot.told = -1.0
-            local cx, cy, cz = bone_at(ped, CAPE.mid.name)
-            local gx, gy, gz = bone_at(ped, "skel_spine6")
-            local p = cape_rows[CAPE.mid.name].pos
-            log(string.format("cape on foot at %.1f m/s: hem %.0f cm back, folds %.2f and %.2f, his pace off by %.0f %%, hands %s, middle bone %s", v, -foot.m.out[2] * 100, foot.odd, foot.even,
-                100.0 * foot.pace / usual, foot.no_hands and "not found" or foot.hands > 0.0 and "in" or "out",
-                cx and gx and string.format("%.2f m out, sent %.2f", math.sqrt((cx - gx) ^ 2 + (cy - gy) ^ 2 + (cz - gz) ^ 2), math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z)) or "not found"))
-        end
-    end
+    return true
 end
 
 -- the throwing arm when nothing else moves him: he carries something, or this character's cape can't be moved
@@ -1367,10 +1380,11 @@ function pose.line_arm(want, dt, l)
     pose.hang = clamp((pose.hang or 0.0) + (want and want.pulled and dt or -dt) / 0.35, 0.0, 1.0)
     pose.stand = clamp(pose.stand + (want and want.ground and dt / 0.08 or -dt / 0.24), 0.0, 1.0)
     if hook then                                                               -- where the hook is, as he sees it: right, forward, up
-        local x, y, z = hook.x - want.px, hook.y - want.py, hook.z - want.pz - 0.45
+        local b = hook.bite
+        local x, y, z = (b and b[1] or hook.x) - want.px, (b and b[2] or hook.y) - want.py, (b and b[3] or hook.z) - want.pz - 0.45
         local n = math.max(0.3, math.sqrt(x * x + y * y + z * z))
         local fx, fy = -math.sin(want.heading), math.cos(want.heading)
-        local d, k = pose.dir, (pose.hook ~= hook or pose.aim <= dt / 0.09 and not pose.fire) and 1.0 or 1.0 - math.exp(-22.0 * dt)
+        local d, k = pose.dir, (pose.hook ~= hook or pose.aim <= dt / 0.09 and not pose.fire) and 1.0 or 1.0 - math.exp((pose.nel and pose.nel.on and want.pulled and -11.0 or -22.0) * dt)      -- flying past the hook his arm doesn't whip round
         d[1], d[2], d[3] = lerp(d[1], (x * fy - y * fx) / n, k), lerp(d[2], (x * fx + y * fy) / n, k), lerp(d[3], z / n, k)
     end
     if pose.stand > 0.0 and bat.moves then                                     -- still on the ground: his legs stand
@@ -1406,7 +1420,7 @@ function pose.line_arm(want, dt, l)
     pose.since = pose.since + dt
     local into, at_ = smooth(pose.since / how.into), pose.since
     if hook then
-        at_ = hook.time + (hook.from or 0.0)
+        at_ = hook.time + (hook.from or 0.0) + (pose.nel and pose.nel.on and 0.06 or 0.0)      -- his joints need a moment, so the move runs a little ahead
         pose.aim, pose.at = 1.0, at_
         pose.left_w = 1.0 - smooth((at_ - how.back) / how.out)
         pose.turn = clamp(pose.turn + (at_ > how.turn and dt or -dt) / 0.085, 0.0, 1.0)
@@ -1500,10 +1514,233 @@ function pose.point(dt)
             r.x, r.y, r.z, r.w = quat_mul(-q1, -q2, -q3, q4, x, y, z, w)
         end
     end
-    bounce(pose.elbow, 3.0 + live * (3.0 + 3.0 * math.sin(pose.time * 3.4)), 10.0, 0.45, dt)
+    bounce(pose.elbow, 3.0 + live * ((pose.nel and pose.nel.on and -9.0 or 3.0) + 3.0 * math.sin(pose.time * 3.4)), 10.0, 0.45, dt)      -- with the gun the line pulls his arm straight
     pose.elbow.x = clamp(pose.elbow.x, -11.0, 26.0)
     flex("skel_r_forearm", 0.0, 0.0, how * (pose.elbow.x + 9.0 * kick * own))
     flex("skel_r_hand", 0.0, 0.0, -how * 10.0 * kick * own)
+    if pose.nel and pose.nel.on and pose.hook then
+        pose.nel.hold(d, math.max(how, pose.fire and smooth((pose.at - 0.02) / 0.15) or 0.0), quat_mul(0.0, math.sin(b), 0.0, math.cos(b), math.sin(p), 0.0, 0.0, math.cos(p)))
+    end
+end
+
+-- ===== the grapnel: scripts\lib\batman_grapnel.luau =====
+-- Soft joints, weight on the line, the gun and the claw. Without the file everything is as before
+do
+    local fine, why = pcall(function()
+        pose.nel = require("batman_grapnel").new({ pose = pose, rows = pose_rows, set = pose_set, cape = CAPE, bat = bat, idle = bat.moves and bat.moves.idle, mul = quat_mul, turn = quat_turn, between = between, chain = down_chain, flex = flex,
+            bounce = bounce, follow = follow, clamp = clamp, smooth = smooth, wrap = wrap, game = game, log = log, raycast = raycast })
+    end)
+    if fine then log("grapnel: read") else pose.nel = nil; log("grapnel: off, " .. string.sub(tostring(why), 1, 160)) end
+end
+
+-- The car's script moves his body too when he gets in and out. It says when, and with what weight: there is only one for all his joints
+if vise.events and vise.events.on then
+    pcall(vise.events.on, "batman:body", function(p)
+        if type(p) ~= "table" then return end
+        if pose.cloth and not pose.cloth.partner then pose.cloth.partner = true; vise.storage.set("cape_car", "yes") end
+        if type(p.weight) == "number" and p.weight > 0.0 then pose.held_at, pose.held_w, pose.held_g = vise.time.clock(), p.weight, type(p.gather) == "number" and clamp(p.gather, 0.0, 1.0) or 0.0 else pose.held_at = nil end
+    end)
+end
+-- ===== the cape as cloth: scripts\lib\batman_cape.luau =====
+-- Only on suits that scripts\lib\batman_suits.luau calls rig 2. Without either file, or with the old suit, all of the above stays as it was
+do
+    local suits, why = nil, nil
+    local fine, lib = pcall(require, "batman_suits")
+    if fine and type(lib) == "table" and lib.worn and lib.list then suits = lib end
+    fine, lib = pcall(require, "batman_cape")
+    -- a call of the game that hasn't been used before: if the game closes at it twice, it is never made again
+    local guard = {}
+    local function first(name, sure)
+        local v = guard[name]
+        if v == nil then
+            v = vise.storage.get(name)
+            if v == "testing again" then v = "off"; vise.storage.set(name, "off"); log("cape: " .. name .. " stays off, the game closed at it") end
+            if v ~= "ok" and v ~= "off" then v = v == "testing" and "testing again" or "testing"; vise.storage.set(name, v) end
+            guard[name] = v
+        end
+        if sure and v ~= "off" and v ~= "ok" then guard[name] = "ok"; vise.storage.set(name, "ok") end
+        return v ~= "off"
+    end
+    local made = fine and type(lib) == "table" and lib.new and { pcall(lib.new, { game = game, joaat = vise.joaat, log = log, guard = first, store = function() if vise.storage.get("cape_net") ~= "yes" then vise.storage.set("cape_net", "yes") end end }) } or { false, lib }
+    if not suits then log("cape: the one that hangs on five joints (" .. (fine and "no list of suits" or "no cloth, no list of suits") .. ")")
+    elseif not made[1] then log("cape: no cloth, " .. string.sub(tostring(made[2]), 1, 150))
+    else
+        local cloth = made[2]
+        pose.cloth, cloth.lib, cloth.look_, cloth.tries, cloth.how = cloth, lib, 0.0, 0, {}
+        log("cape: cloth is ready for the new suits")
+        -- which suit he wears. The joints of the other kind are given back when it changes
+        local function rig()
+            local got, all = pcall(suits.list)
+            if not got or type(all) ~= "table" or not all[1] then return nil end
+            local one = all[1].rig                                              -- all of one kind: then he need not be looked at
+            for _, s in ipairs(all) do if s.rig ~= one then one = nil; break end end
+            if one then return one, #all > 1 and "all " .. #all .. " suits" or all[1].id end
+            cloth.seen = (cloth.seen or 0) + 1
+            local ok, id = pcall(suits.worn, cloth.seen % 4 == 1)               -- (true: looked at now. Every two seconds is enough)
+            if not ok then return nil end
+            for _, s in ipairs(all) do if s.id == (id or "classic") then return s.rig, id end end
+            return nil
+        end
+        local function give_back(ped)
+            if ped then for _, name in ipairs(lib.names) do pcall(vise.anim.pose.clear, ped, name) end end
+            for _, name in ipairs(lib.names) do foot.rows[name], pose_set[name] = nil, nil end
+            for name in pairs(cape_rows) do foot.rows[name], pose_set[name] = nil, nil end
+            if ped then for name in pairs(cape_rows) do pcall(vise.anim.pose.clear, ped, name) end end
+            pose.cape_rows, foot.was, foot.gain = false, nil, cloth.on and 1.0 or 0.0
+            cloth.fresh, cloth.wrote = true, false
+        end
+        function cloth.wears(ped, dt)
+            cloth.look_ = cloth.look_ - dt
+            if cloth.look_ > 0.0 and cloth.who == ped then return cloth.on end
+            cloth.look_, cloth.who = 0.5, ped
+            local r, id = rig()
+            local on = r == 2 and not cloth.dead
+            if on ~= cloth.on then
+                cloth.on = on
+                give_back(ped)
+                log("cape: " .. (on and "cloth, for " .. tostring(id) or "on five joints" .. (id and ", for " .. tostring(id) or "")))
+            end
+            return on
+        end
+        local function broken(where, what)
+            cloth.dead, cloth.on = true, false
+            give_back(last_ped)
+            log("cape: the cloth is off, " .. where .. ": " .. string.sub(tostring(what), 1, 140))
+        end
+        function cloth.lacks(where) broken(where, "this character lacks its joints") end
+        local function work(ped, px, py, pz, vx, vy, vz, dt)
+            if not cloth.read(ped, px, py, pz, dt) then
+                if cloth.lacks_ then broken("bones", "no " .. cloth.lacks_) end
+                cloth.wait = (cloth.wait or 0.0) + dt
+                return cloth.wait < 0.3 and not cloth.fresh
+            end
+            cloth.wait = 0.0
+            return cloth.step(px, py, pz, vx, vy, vz, dt, cloth.how)
+        end
+        -- before anything moves him this frame
+        function cloth.frame(ped, px, py, pz, vx, vy, vz, dt)
+            if not cloth.wears(ped, dt) then return end
+            cloth.away = 0.0
+            local how = cloth.how
+            local air = mode == "glide" or mode == "throw" or mode == "zip"
+            how.open, how.steep, how.free_r = pose.open, clamp(pose.dive.x, 0.0, 1.0) * (pose.weight > 0.0 and 1.0 or 0.0), bat.a or 0.0
+            how.sit = clamp((how.sit or 0.0) - dt / 0.35, 0.0, 1.0)
+            how.ground = not air and mode ~= "vault" and vz > -2.5 and not bat.hang
+            how.lull = bat.lull
+            how.wet, how.load = 0.0, foot.loaded and foot.busy or false
+            how.gather = pose.held_at and vise.time.clock() - pose.held_at < 0.12 and pose.held_g or 0.0
+            cloth.place, cloth.judge = "foot", not pose.held_at and not foot.busy and not cloth.dies
+            -- he stands: how much higher or lower the ground is behind him, where the hem comes to. Looked at now and then
+            if how.ground and how.gather <= 0.0 and vx * vx + vy * vy + vz * vz < 1.0 then
+                cloth.lies = (cloth.lies or 0.3) - dt
+                if cloth.lies <= 0.0 then
+                    cloth.lies = 0.6
+                    local h = game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped)
+                    local a, b, c = nx, ny, nz
+                    if h then
+                        local x, y = px + math.sin(h) * 0.5, py - math.cos(h) * 0.5
+                        local _, _, z1 = raycast(ped, px, py, pz, px, py, pz - 1.8, 1)
+                        local _, _, z2 = raycast(ped, x, y, pz, x, y, pz - 1.8, 1)
+                        how.tilt = z1 and z2 and math.abs(z2 - z1) < 0.35 and (z2 - z1) / 0.5 or 0.0
+                    end
+                    nx, ny, nz = a, b, c
+                end
+            else how.tilt, cloth.lies = 0.0, 0.3 end
+            local start = vise.time.clock()
+            local fine_, ok = pcall(work, ped, px, py, pz, vx, vy, vz, dt)
+            if not fine_ then broken("step", ok) return end
+            cloth.ready = ok == true
+            cloth.gun_ = (cloth.gun_ or 1.0) - dt                              -- does his weapon hang on a joint of the cape?
+            if cloth.gun_ <= 0.0 then
+                local armed = game("WEAPON::IS_PED_ARMED", "h,i32->b", ped, 7) == true
+                cloth.gun_, cloth.armed = armed and 0.15 or 0.4, armed
+                cloth.dies = game("PED::IS_PED_DEAD_OR_DYING", "h,b->b", ped, true) == true
+                if cloth.armed and first("cape_gun") then
+                    local gun = game("WEAPON::GET_CURRENT_PED_WEAPON_ENTITY_INDEX", "h,i32->h", ped, 0)
+                    if gun and vise.native.handle_valid(gun) then
+                        local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", gun, false)
+                        if x and (x - px) ^ 2 + (y - py) ^ 2 + (z - pz) ^ 2 < 36.0 then cloth.weapon(ped, x, y, z, px, py, pz) end
+                        first("cape_gun", true)
+                    end
+                end
+            end
+            if (cloth.frames_ or 0) < 1500 then                                -- once, for the log
+                cloth.frames_, cloth.took = (cloth.frames_ or 0) + 1, (cloth.took or 0.0) + vise.time.clock() - start
+                if cloth.frames_ == 1500 then log(cloth.report(cloth.took / 1.5)) end
+            end
+        end
+        function cloth.send(rows, weight)
+            if not cloth.ready then return end
+            if weight >= 0.999 then cloth.arms(rows) end
+            cloth.write(weight, cloth.how.load)
+            for name, row in pairs(cloth.rows) do rows[name] = row end
+        end
+        function cloth.on_foot(rows, weight)
+            if pose.held_at then weight = clamp(pose.held_w, 0.02, 1.0) elseif not foot.fights and not foot.arm then weight = cloth.nearly(weight) end
+            foot.opt.weight = weight
+            cloth.send(rows, weight)
+        end
+        function cloth.foot(ped)
+            local fight = bat.fight
+            if fight and fight.on and not fight.no then fight.write()          -- a strike is worked out here, as it was before
+            elseif bat.on == "foot" and bat.time and bat.moves and not bat.no_arm then throw_arm(bat.rows, false) end      -- and so is the arm that throws
+            foot.gain, foot.was = 1.0, nil
+            if cloth.ready or foot.fights or foot.arm or fight and fight.on or bat.time then foot.out(ped) end
+        end
+        -- grapple and glide are switched off (F9): the cape stays cloth, or it would hang on his hands
+        function cloth.alone(dt)
+            local ped = game("PLAYER::PLAYER_PED_ID", "->h")
+            if not ped or not vise.native.handle_valid(ped) or not cloth.wears(ped, dt) then return end
+            local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
+            if not x then return end
+            local car = game("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", ped, false)
+            if car and vise.native.handle_valid(car) then cloth.seated(ped, false, dt); return end
+            local vx, vy, vz = 0.0, 0.0, 0.0
+            if cloth.px and not cloth.fresh then vx, vy, vz = (x - cloth.px) / dt, (y - cloth.py) / dt, (z - cloth.pz) / dt end
+            cloth.frame(ped, x, y, z, vx, vy, vz, dt)
+            foot_step(ped, x, y, z, dt)
+            last_ped = ped
+        end
+        -- In the car he sits on it, in the water it floats. There the car's script may be moving his body, and there is one weight
+        -- for all his joints: that script says which ("batman:body"). Without that word the joints are given back, as it always was
+        function cloth.seated(ped, swims, dt)
+            local how = cloth.how
+            local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
+            if not x then return end
+            local told = pose.held_at and vise.time.clock() - pose.held_at < 0.12
+            if not swims and not cloth.partner then
+                cloth.away = math.min(1.0, (cloth.away or 0.0) + dt / 0.25)
+                if cloth.away >= 1.0 then
+                    if pose.on then give_back(ped); pose.on = false end
+                    return
+                end
+            else cloth.away = 0.0 end
+            local vx, vy, vz = 0.0, 0.0, 0.0
+            if cloth.px and not cloth.fresh then vx, vy, vz = (x - cloth.px) / dt, (y - cloth.py) / dt, (z - cloth.pz) / dt end
+            how.open, how.steep, how.free_r, how.ground, how.load, how.wet = 0.0, 0.0, 0.0, false, false, swims and 1.0 or 0.0
+            cloth.surf_ = (cloth.surf_ or 0.0) - dt
+            if swims and cloth.surf_ <= 0.0 and first("cape_water") then       -- how high the water stands beside him
+                cloth.surf_ = 0.1
+                how.surf = game("WATER::GET_WATER_HEIGHT", "v3,buf->b", x, y, z + 0.5, hit_b) == true and buffer.readf32(hit_b, 0) - z or nil
+                first("cape_water", true)
+            end
+            local sits = not swims and cloth.sits()
+            how.sit = clamp((how.sit or 0.0) + (sits and dt / 0.5 or -dt / 0.35), 0.0, 1.0)
+            how.tilt, how.gather = 0.0, told and not swims and pose.held_g or 0.0
+            cloth.place, cloth.judge = swims and "foot" or "seat", not swims and not told and how.sit >= 1.0      -- not while he swims, or is on his way in or out
+            local fine_, ok = pcall(work, ped, x, y, z, vx, vy, vz, dt)
+            if not fine_ then broken("seat", ok) return end
+            if ok ~= true then return end
+            cloth.opt = cloth.opt or { weight = 1.0, ttl_ms = 400 }
+            cloth.opt.weight = told and clamp(pose.held_w, 0.02, 1.0) or cloth.nearly(1.0)
+            cloth.write(cloth.opt.weight, false, cloth.away)
+            local took, done, what = pcall(vise.anim.pose.set_many, ped, cloth.rows, cloth.opt)
+            if took and done ~= false then pose.on = true
+            elseif took and what == "bone_not_found" then cloth.lacks("in the car")
+            elseif not cloth.said then cloth.said = true; log("cape: in the car it can't be set: " .. string.sub(tostring(took and what or done), 1, 120)) end
+        end
+        cloth.partner = vise.storage.get("cape_car") == "yes"                   -- the car's script is one that says it
+    end
 end
 
 -- Every frame. want: nil = blend out, or what he is doing:
@@ -1511,7 +1748,8 @@ end
 --   throw: { throw = true, angle, turn, land = 0..1, fall = 0..1, brake }: flying free after a boosted line or falling:
 --          stretched out head first, the cape closed. land: he comes round onto his feet; brake: the cape opens for it
 --   line:  { pitch, bank (degrees), tuck = 0..1, arm = 0..1 (the arm on the line), flare = 0..1 (ready to stand),
---            hook, px, py, pz, heading: what his arm points at. ground: he still stands. pulled: the line has caught him }
+--            hook, px, py, pz, heading: what his arm points at. ground: he still stands. pulled: the line has caught him,
+--            go: his speed (vx, vy, vz), feet: 0..1, how much his feet are on the roof already }
 local function pose_step(ped, dt, want)
     if pose_dead then return end
     if pose.wait > 0.0 then pose.wait = pose.wait - dt; return end
@@ -1536,12 +1774,13 @@ local function pose_step(ped, dt, want)
             end
         end
         pose.hurry = nil
+        if pose.nel and not want.angle then pose.nel.begin(true) end
         pose.time, pose.steep = 0.0, want.angle and clamp((-math.deg(want.angle) - 25.0) / 50.0, 0.0, 1.0) or 0.0
     end
     foot_fade(dt)
     pose.time = pose.time + dt
     local over = want and POSE_IN * (1.0 + 0.5 * pose.steep) or POSE_OUT       -- out of a steep fall it takes longer
-    if want and not want.angle then over = want.pulled and 0.16 or 0.10 end    -- the arm has to be up before the hook leaves
+    if want and not want.angle then over = want.pulled and 0.16 or pose.nel and 0.14 or 0.10 end    -- the arm has to be up before the hook leaves
     if want and want.throw then over = 0.30 end
     if want then pose.hurry = want.hurry end
     if not want and pose.open > 0.3 then over = POSE_OUT * 2.5 end             -- the cape falls back first, then his arms
@@ -1551,6 +1790,7 @@ local function pose_step(ped, dt, want)
         pose.weight = 0.0
         pcall(vise.anim.pose.clear, ped)
         pose.on, pose.open, foot.arm = false, 0.0, nil
+        if pose.nel then pose.nel.done() end
         for name in pairs(bat.rows) do foot.rows[name] = nil end
         foot.legs = nil
         return
@@ -1596,6 +1836,10 @@ local function pose_step(ped, dt, want)
         pose.aim, pose.elbow, pose.stand, pose.kick = 0.0, at(3.0), want.ground and 1.0 or 0.0, nil
         pose.hook, pose.new, pose.turn, pose.left_w = nil, true, 0.0, 0.0
         for _, s in ipairs({ "l", "r" }) do pose.tip[s], pose.tail[s] = at(0.0), at(0.0) end
+        if pose.nel then
+            pose.nel.fresh(want.ground, pitch)
+            if pose.nel.given and pose.nel.take_over(ped) then pose.weight = 1.0 end      -- out of the car: from that pose, nothing in between
+        end
     end
     if want and not want.angle then        -- on the line he has weight: his body swings past and comes back
         bounce(pose.pitch, pitch, 8.0, 0.42, dt); bounce(pose.bank, bank, 6.5, 0.40, dt)
@@ -1638,6 +1882,8 @@ local function pose_step(ped, dt, want)
     end
     flex("skel_l_thigh", 0.0, 0.0, pose.legs.x)
     flex("skel_r_thigh", 0.0, 0.0, pose.legs.x * 0.8)
+    local nel = pose.nel and pose.nel.on and pose.nel or nil
+    if nel then nel.weigh(want and want.go, want and want.heading or pose.yaw or 0.0, dt) end
     flex("skel_neck1", -pose.look.x * 0.5 * free, 0.0, 0.0)
     flex("skel_neck2", -pose.look.x * 0.5 * free, 0.0, 0.0)
     flex("skel_spine4", -pose.look.x * 0.3 * free, 0.0, 0.0)
@@ -1662,7 +1908,16 @@ local function pose_step(ped, dt, want)
         end
         if pose.over >= 0.16 then pose.from = nil end
     end
+    if nel then                                                             -- no joint jumps: each goes there with its own weight
+        nel.settle(want and not want.angle, bat.a > 0.0, dt)
+        nel.jolts(dt)
+        local p, b = -math.rad(pose.pitch.x + (nel.waist or 0.0)) / 2, math.rad(pose.bank.x) / 2
+        local tx, ty, tz, tw = quat_mul(0.0, math.sin(b), 0.0, math.cos(b), math.sin(p), 0.0, 0.0, math.cos(p))
+        nel.feet(want and (want.ground and 1.0 or want.feet) or not want and nel.landing and 1.0 or 0.0, nel.knees(want, dt), tx, ty, tz, tw, dt)
+    end
 
+    if bat.hero then bat.hero.put(pose_rows, pose_set, dt, pose.time) end
+    if bat.swoop then bat.swoop.put(ped, pose_rows, pose_set, dt, pose.time) end
     -- the cape: it waits until his arms are out, bends against the air when he rolls or pulls up, and falls back first
     if cape_ok then
         pose.opening = open
@@ -1685,8 +1940,9 @@ local function pose_step(ped, dt, want)
         end
         bounce(pose.sweep, 0.0, 9.0, 0.5, dt)
         follow(pose.trail, (l > 0.01 or want and want.throw) and want and clamp(speed / 24.0, 0.0, 1.0) or 0.0, 6.0, dt)
-        cape_step(pose.open, share, d, f, speed, clamp(pose.trail.x, 0.0, 1.0), clamp(pose.fall.x, 0.0, 1.0), dt)
-        if not pose.cape_rows then
+        if pose.cloth and pose.cloth.on then pose.cloth.send(pose_set, share)
+        else cape_step(pose.open, share, d, f, speed, clamp(pose.trail.x, 0.0, 1.0), clamp(pose.fall.x, 0.0, 1.0), dt) end
+        if not pose.cape_rows and not (pose.cloth and pose.cloth.on) then
             for name, row in pairs(cape_rows) do pose_set[name] = row end
             pose.cape_rows = true
         end
@@ -1699,10 +1955,17 @@ local function pose_step(ped, dt, want)
     local tx, ty, tz, tw = quat_mul(0.0, math.sin(b), 0.0, math.cos(b), math.sin(p), 0.0, 0.0, math.cos(p))
     for _, name in ipairs({ "skel_pelvis", "skel_spine_root" }) do
         local r = pose_rows[name].rot
+        if nel and nel.waist and name == "skel_pelvis" then                    -- his hips come after his chest
+            local a = p - math.rad(nel.waist) / 2
+            tx, ty, tz, tw = quat_mul(0.0, math.sin(b), 0.0, math.cos(b), math.sin(a), 0.0, 0.0, math.cos(a))
+        elseif nel then tx, ty, tz, tw = quat_mul(0.0, math.sin(b), 0.0, math.cos(b), math.sin(p), 0.0, 0.0, math.cos(p)) end
         r.x, r.y, r.z, r.w = quat_mul(tx, ty, tz, tw, r.x, r.y, r.z, r.w)
     end
+    if bat.hero then bat.hero.waist(pose_rows) end
+    if bat.swoop then bat.swoop.waist(pose_rows) end
 
     local ok, done, why = pcall(vise.anim.pose.set_many, ped, pose_set, pose_opt)
+    if ok and done == false and why == "bone_not_found" and pose.cloth and pose.cloth.on then pose.cloth.lacks("in the air"); return end
     if ok and done == false and why == "bone_not_found" and pose.cape_rows then
         for name in pairs(cape_rows) do pose_set[name] = nil end
         cape_ok, pose.cape_rows, pose.open = false, false, 0.0
@@ -1721,7 +1984,7 @@ local function pose_step(ped, dt, want)
         return
     end
     pose.on = true
-    if pose.open >= 1.0 and share >= 1.0 then cape_look(ped, dt) end
+    if pose.open >= 1.0 and share >= 1.0 and not (pose.cloth and pose.cloth.on) then cape_look(ped, dt) end
 end
 if not (vise.anim and vise.anim.pose and vise.anim.pose.set_many) then
     pose_dead = "this VISE has no pose functions"
@@ -1771,7 +2034,7 @@ local function hook_sound()
     for _, w in ipairs(sound.wind) do set_gain(w.id, 0.0); w.silent = true end
     sound.level = 0.0
     if sound.hook then AUDIO.stop(sound.hook) end
-    sound.hook, sound.hook_time, sound.hook_gain = start_sound(HOOK_SOUND, HOOK_VOLUME, 1.0), 0.0, 1.0
+    sound.hook, sound.hook_time, sound.hook_gain = start_sound(HOOK_SOUND, HOOK_VOLUME * pose.sw.hook, 1.0), 0.0, 1.0
 end
 
 -- In the first two frames after loading: opens the sound player and reads the files, silently, so that the first grapple,
@@ -1841,7 +2104,7 @@ local function sound_step(want, line, speed, dt)
     end
     local last = wind[#wind]
     if on and #wind < 2 and (not last or last.time > t.seconds - WINDS.mix) and sound.seen > sound.again then
-        local id = start_sound(t.file, t.volume, 0.0)
+        local id = start_sound(t.file, t.volume * (t == WINDS.dive and pose.sw.wind_dive or pose.sw.wind_glide), 0.0)
         if id then wind[#wind + 1] = { id = id, start = sound.seen, time = 0.0, first = last == nil }
         else sound.again = sound.seen + 3.0 end                                                -- no file or no sound device: not every frame
     end
@@ -1945,7 +2208,7 @@ local function start_glide(ped, cam, vx, vy, vz, from, steep)
         v = math.min(v, flat * math.cos(top) + vz * math.sin(top))
     end
     glide = {
-        v = clamp(v, 5.0, GLIDE_MAX), low = clamp(v, 5.0, 11.0),
+        v = clamp(v, 5.0, math.max(GLIDE_MAX, pose.nel and pose.nel.sure and from == "fall" and math.min(v, 60.0) or 0.0)), top = pose.nel and pose.nel.sure and from == "fall" and math.max(GLIDE_MAX, math.min(v, 60.0)) or GLIDE_MAX, low = clamp(v, 5.0, 11.0),
         angle = at(math.max(angle, -math.rad(78))), turn = at(0.0), sx = at(0.0), sy = at(0.0),
         heading = (flat > 3.0 or throw and throw.wall and throw.time < 1.5 and flat > 0.5) and math.atan2(-vx, vy) or cam and cam.heading or 0.0,
         from = { vx, vy, vz }, time = 0.0, report = 0.0, slow = 0.0, carry = 0.0, coords = carry_known, wall = 0.0,
@@ -2011,18 +2274,24 @@ local function glide_step(ped, cam, px, py, pz, height, ground, dt)
         local f = math.min(g.v * 0.4, 4.0)
         shake(110, 120)
         stand(ped, px, py, ground, -math.sin(g.heading) * f, math.cos(g.heading) * f)
+        if pose.nel then pose.nel.dip(ped, clamp(12.0 - rvz * 2.0 + g.v * 0.6, 14.0, 30.0)) end
         go_idle("landed")
+        bat.touch(ped, "glide", px, py, ground, rvx, rvy)
         return
     end
     local rx, ry = stick()
     local sx, sy = follow(g.sx, rx, STICK_EASE, dt), follow(g.sy, ry, STICK_EASE, dt)
     local flat = math.cos(g.angle.x) * g.v
     local sink = math.sin(g.angle.x) * g.v
+    if bat.hero then                                            -- from high up: he closes the cape and drops onto one knee
+        local x, y, z = bat.hero.over(ped, g, px, py, pz, height, sink, ry < -0.3)
+        if x then g.bump, g.hero = { x, y, z }, true; return end
+    end
 
     -- steering: the stick turns him; hands off, he slowly comes round to where the camera looks
     local turn = sx * STEER
     if rx == 0.0 and cam then
-        turn = turn - clamp(wrap(cam.heading - g.heading) * 1.15, -0.85, 0.85) * (1.0 - math.min(1.0, math.abs(sx) * 3.0))
+        turn = turn - clamp(wrap(cam.heading - g.heading) * 1.15, -0.85, 0.85) * (1.0 - math.min(1.0, math.abs(sx) * 3.0)) * (bat.steer or 1.0)
     end
     local ease = TURN_EASE
     local push, wx, wy = dodge(ped, px, py, pz, g, flat, sink, cam)
@@ -2050,7 +2319,8 @@ local function glide_step(ped, cam, px, py, pz, height, ground, dt)
     g.low = math.min(11.0, g.low + 14.0 * dt)
     local slow = height and height < 7.0 and g.v > 9.0 and (g.v - 9.0) * 1.1 * (1.0 - height / 7.0) or 0.0
     g.v = g.v + (-G * math.sin(g.angle.x) - DRAG * g.v * g.v - slow) * dt
-    g.v = clamp(g.v, math.min(g.low, 8.0), GLIDE_MAX)
+    g.top = math.max(GLIDE_MAX, math.min(g.top, g.v))                      -- faster than a dive only as long as he brings it along
+    g.v = clamp(g.v, math.min(g.low, 8.0), g.top)
     if g.v < g.low then g.v = math.min(g.low, g.v + 16.0 * dt) end
     sink = math.max(math.sin(g.angle.x) * g.v, -SINK_MAX)
     if height then sink = math.max(sink, -math.max(2.0, height * 2.2)) end
@@ -2121,73 +2391,16 @@ end
 local held = 0.0                         -- X / space, and a moment longer: a dropped button frame must not end a glide
 
 -- ===== grapple =====
-local AIM = {}                               -- rays around the middle of the screen: right, up (degrees), nearest first
-for _, ring in ipairs({ { 1.6, 6 }, { 3.4, 8 }, { 5.6, 10 } }) do
-    for i = 0, ring[2] - 1 do
-        local a = math.pi / 2 + i * 2 * math.pi / ring[2]
-        AIM[#AIM + 1] = { math.cos(a) * ring[1], math.sin(a) * ring[1], ring[1] }
-    end
-end
-
 local function fire(ped, px, py, pz)
     local cam = camera()
     if not cam then return end
-    -- start level with the player, so things between the camera and his back don't count
-    local skip = math.max(0.0, (px - cam.x) * cam.fx + (py - cam.y) * cam.fy + (pz - cam.z) * cam.fz) + 0.6
-    local sx, sy, sz = cam.x + cam.fx * skip, cam.y + cam.fy * skip, cam.z + cam.fz * skip
-    local dx, dy, dz = cam.fx, cam.fy, cam.fz
-    local hx, hy, hz = raycast(ped, sx, sy, sz, sx + dx * RANGE, sy + dy * RANGE, sz + dz * RANGE)
-    local helped = false
-    if not hx and AIM_HELP and ray_state ~= "off" then
-        local rx, ry = math.cos(cam.heading), math.sin(cam.heading)                              -- to the right
-        local ux, uy, uz = -rx * 0.0 - ry * -cam.fz, rx * -cam.fz, rx * cam.fy - ry * cam.fx     -- and up
-        for _, a in ipairs(AIM) do
-            local r, u = math.tan(math.rad(a[1])), math.tan(math.rad(a[2]))
-            local ax, ay, az = cam.fx + rx * r + ux * u, cam.fy + ry * r + uy * u, cam.fz + uz * u
-            local l = math.sqrt(ax * ax + ay * ay + az * az)
-            ax, ay, az = ax / l, ay / l, az / l
-            hx, hy, hz = raycast(ped, sx, sy, sz, sx + ax * RANGE, sy + ay * RANGE, sz + az * RANGE)
-            if hx then dx, dy, dz, helped = ax, ay, az, true; break end
-        end
-    end
-    local nux, nuy, nuz = nx, ny, nz
+    -- where it goes: scripts\lib\batman_hook.luau, the same search as for the mark
+    if not bat.hook then say("Grapple: batman_hook.luau is missing"); return end
+    local f, q = bat.hook.find(ped, px, py, pz, cam)
+    if not f and (ray_state ~= "off" or not q) then say("Nothing in range"); log("nothing in range"); return end
+    if not f then local d = 40.0; f = { x = q.x + q.fx * d, y = q.y + q.fy * d, z = q.z + math.max(q.fz * d, 4.0), dx = q.fx, dy = q.fy, kind = "wall" } end
+    local hx, hy, hz, dx, dy, kind, land, nux, nuy = f.x, f.y, f.z, f.dx, f.dy, f.kind, f.land, f.nx, f.ny
     local l = nux and math.sqrt(nux * nux + nuy * nuy) or 0.0
-    local kind, land = "wall", nil
-    if not hx then
-        if ray_state ~= "off" then say("Nothing in range"); log("nothing in range"); return end
-        local d = 40.0
-        hx, hy, hz = sx + dx * d, sy + dy * d, sz + math.max(dz * d, 4.0)
-    else
-        local flat = math.sqrt(dx * dx + dy * dy)
-        local ux, uy = flat > 0.01 and dx / flat or 0.0, flat > 0.01 and dy / flat or 0.0
-        -- a floor, a street or a flat roof: he lands on the spot
-        if not nux or nuz > 0.6 then
-            local bx, by = hx - ux * 0.4, hy - uy * 0.4
-            local gx, _, gz = raycast(ped, bx, by, hz + 0.8, bx, by, hz - 0.8)
-            if gx and math.abs(gz - hz) < 0.45 then kind, land = "floor", { x = bx, y = by, z = gz } end
-        end
-        if not land and flat > 0.2 and LEDGE_SEARCH > 0 then
-            -- climb the wall in steps until a ray goes over the top: that is the roof edge
-            local wx, wy = hx, hy
-            for h = 1, LEDGE_SEARCH do
-                if not raycast(ped, hx - ux * 1.5, hy - uy * 1.5, hz + h, hx + ux * 1.5, hy + uy * 1.5, hz + h) then
-                    hz = hz + h
-                    for _, deep in ipairs({ 2.1, 1.3 }) do                -- a step or two in from the edge, if the roof is that deep
-                        local gx, gy, gz = raycast(ped, wx + ux * deep, wy + uy * deep, hz + 2.2, wx + ux * deep, wy + uy * deep, hz - 2.0)
-                        if gx then kind, land = "roof", { x = gx, y = gy, z = gz }; break end
-                    end
-                    break
-                end
-            end
-        end
-        if kind == "floor" then
-            hx, hy, hz = land.x, land.y, land.z + FEET + 0.5
-        else
-            local gap = land and 1.15 or 0.7                       -- stop just short of the wall, higher than the edge
-            hx, hy = hx - dx * gap, hy - dy * gap
-            hz = land and land.z + FEET + 0.55 or hz + 0.3
-        end
-    end
     local tx, ty, tz = hx - px, hy - py, hz - pz
     local dist = math.sqrt(tx * tx + ty * ty + tz * tz)
     if dist < 4.0 then say("Too close"); return end
@@ -2215,10 +2428,12 @@ local function fire(ped, px, py, pz)
     }
     bat.try(bat.quick, ped)
     if mode == "glide" and glide then zip.heading = pose.round and pose.yaw or glide.heading end
+    if pose.nel then pose.nel.fire(ped, zip, pose.on and pose.weight > 0.0) end
+    if f.e then zip.bite = { f.mx, f.my, f.mz }; bat.hook.hold(zip, f) end
     pose.round = nil
     mode, glide, throw, status = "zip", nil, nil, nil
     say("Grapple  -  hold X / SPACE: boost")
-    log(string.format("grapple %.0f m, %s%s, at %.0f m/s", dist, kind, helped and " (aim help)" or "", speed))
+    log(string.format("grapple %.0f m, %s%s, at %.0f m/s", dist, f.e and (f.car and "vehicle, " or "moving thing, ") .. (land and "onto it" or "to it") or kind, f.helped and " (aim help)" or "", speed))
 end
 
 -- an edge under his feet: up onto it within a few frames, not in one
@@ -2462,6 +2677,12 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
     local sx = follow(z.sx, rx, 9.0, dt)
     boost = boost and not z.swing
     if ry > -0.3 then z.free = true end                       -- the stick has been let go since he fired
+    local ox, oy, oz = px, py, pz
+    if z.e then                                               -- it sits in something that moves: he and the line go along
+        local ax, ay, az = bat.hook.follow(z, dt)
+        if not ax then let_go(ped, "what it held on to is gone", true); return end
+        if z.bites then px, py, pz = px + ax, py + ay, pz + az end
+    end
     local dx, dy, dz = z.x - px, z.y - py, z.z - pz
     local dist = math.max(0.01, math.sqrt(dx * dx + dy * dy + dz * dz))
     local ux, uy, uz = dx / dist, dy / dist, dz / dist
@@ -2471,13 +2692,15 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
         z.shot = true
         hook_sound()
         shake(80, 140)
-        pose.kick = 0.0
+        if pose.nel and pose.nel.on then pose.nel.shot = 0.0 else pose.kick = 0.0 end
     end
+    -- the line goes tight a moment before he moves
+    if pose.nel and pose.nel.on and not z.tight and z.time >= z.fly - 0.05 then z.tight = true; pose.nel.catch = 0.0 end
     if z.time < z.fly then                                    -- the hook is in the air; he carries on as he was
         local air = height and (height > 0.6 or z.air)          -- skimming the ground he slides on, he doesn't stop dead
         z.air = air
         if air then
-            z.vz = z.vz - G * 0.6 * dt
+            z.vz = z.vz - (z.water and 0.0 or G * 0.6 * dt)
             local x, y, zz = px + z.vx * dt, py + z.vy * dt, pz + z.vz * dt
             if ground and zz < ground + FEET + 0.05 then
                 zz = step_up(zz, pz, ground, dt)
@@ -2488,10 +2711,10 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
             place(ped, x, y, zz)
             velocity(ped, 0.0, 0.0, 0.0)
         end
-        z.heading = turn_to(z.heading, ahead, 7.0, dt)
+        if pose.nel then pose.nel.face(z, ahead, 7.0, dt) else z.heading = turn_to(z.heading, ahead, 7.0, dt) end
         pose.face(ped, z.heading, dt, true)
         local lean = 90.0 - math.deg(math.asin(clamp(uz, -1.0, 1.0)))
-        pose_step(ped, dt, { pitch = air and lean * 0.6 or lean * lerp(0.04, 0.18, smooth((z.time - z.wait) / math.max(0.05, z.fly - z.wait))), bank = 0.0, ground = not air, hook = z, px = px, py = py, pz = pz, heading = z.heading })
+        pose_step(ped, dt, { pitch = air and lean * 0.6 or lean * lerp(0.04, 0.18, smooth((z.time - z.wait) / math.max(0.05, z.fly - z.wait))), bank = 0.0, ground = not air, hook = z, go = air and z or nil, px = px, py = py, pz = pz, heading = z.heading })
         return
     end
     if not z.bites then
@@ -2500,7 +2723,7 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
         if height and height < 0.6 then z.vz = math.max(z.vz, clamp(2.0 + dist * 0.09, 3.2, 6.5)) end      -- off his feet
         z.kick, z.jolt = YANK, 1.0                                                            -- the line catches him
         z.x0, z.y0, z.z0, z.total, z.best, z.stuck = px, py, pz, dist, dist, 0.0
-        z.room = height
+        z.room = z.water and 0.4 or height                                                   -- (never down under the water)
     end
 
     -- the button: the winch goes to full power, and he is thrown on at the end
@@ -2528,6 +2751,7 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
         shake(90, 110)
         stand(ped, px, py, ground, z.vx * f, z.vy * f)
         go_idle("down on his feet")
+        bat.touch(ped, "line", px, py, ground, rvx, rvy)
         return
     end
     if there then
@@ -2537,12 +2761,14 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
                 over = clamp(far / 4.5, 0.38, 0.6), heading = z.heading, kind = z.kind }
             local fx, fy = -math.sin(ahead), math.cos(ahead)
             vault.ex, vault.ey = fx * 2.2, fy * 2.2
+            if z.e then vault.e, vault.o, vault.ex_, vault.ey_, vault.ez_, vault.mvx, vault.mvy, vault.mvz, vault.ex, vault.ey = z.e, z.o, z.ex_, z.ey_, z.ez_, z.mvx, z.mvy, z.mvz, 0.0, 0.0 end
+            if bat.hero and bat.hero.perch(ped, vault, z) then return end
             mode, zip = "vault", nil
             vault_step(ped, dt)
         else                                                  -- a bare wall: he pushes off upwards, free to glide on
-            z.vx, z.vy, z.vz = -ux * 3.0, -uy * 3.0, 7.5
+            z.vx, z.vy, z.vz = -ux * 3.0 + (z.mvx or 0.0), -uy * 3.0 + (z.mvy or 0.0), z.e and 4.5 + math.max(z.mvz, 0.0) or 7.5
             shake(90, 130)
-            let_go(ped, "pushes off the wall", true)
+            let_go(ped, z.e and "pushes off it" or "pushes off the wall", true)
             if throw then throw.wall = true end
         end
         return
@@ -2580,11 +2806,13 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
     end
 
     local x, y, zz
+    if z.e then z.vx, z.vy, z.vz = z.vx - z.mvx, z.vy - z.mvy, z.vz - z.mvz end
     if z.swing then x, y, zz = swing(z, px, py, pz, sx, height, dt)
     else x, y, zz = haul(z, px, py, pz, sx, boost, height, dt) end
+    if z.e then z.vx, z.vy, z.vz = z.vx + z.mvx, z.vy + z.mvy, z.vz + z.mvz end
     if ground and zz < ground + FEET + 0.05 then zz = step_up(zz, pz, ground, dt); z.vz = math.max(z.vz, 0.0) end
 
-    x, y, zz = carry(ped, z, px, py, pz, x, y, zz, not z.swing and dist > 2.0, dt)
+    x, y, zz = carry(ped, z, ox, oy, oz, x, y, zz, not z.swing and dist > 2.0, dt)
     if not place(ped, x, y, zz) then let_go(ped, "could not move him"); return end
     velocity(ped, 0.0, 0.0, 0.0)          -- he is being moved already
 
@@ -2601,7 +2829,8 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
             if math.abs(wrap(target - z.heading)) > math.pi / 2 then target = wrap(target + math.pi) end
         end
     end
-    z.heading = turn_to(z.heading, target, z.swing and 2.6 * smooth((flat - 3.5) / 6.0) or 8.0, dt)
+    local quick = z.swing and 2.6 * smooth((flat - 3.5) / 6.0) or 8.0
+    if pose.nel then pose.nel.face(z, target, quick, dt) else z.heading = turn_to(z.heading, target, quick, dt) end
     pose.face(ped, z.heading, dt, true)
     local fx, fy = -math.sin(z.heading), math.cos(z.heading)
     local fwd, right = ux * fx + uy * fy, ux * fy - uy * fx
@@ -2612,7 +2841,7 @@ local function zip_step(ped, cam, px, py, pz, height, ground, boost, dt)
     local near = z.land and not z.swing and smooth((4.5 - dist) / 3.5) or 0.0
     z.close = near >= 0.5 and not boost
     pose_step(ped, dt, { pitch = lerp(pitch, 24.0, near), bank = bank, tuck = near * 0.7, jolt = z.jolt, speed = speed,
-        hook = near < 0.5 and dist > 2.2 and z or nil, px = x, py = y, pz = zz, heading = z.heading, pulled = true })
+        hook = near < 0.5 and dist > 2.2 and z or nil, go = z, px = x, py = y, pz = zz, heading = z.heading, pulled = true })
     z.jolt = 0.0
 end
 
@@ -2629,16 +2858,19 @@ local function throw_step(ped, cam, px, py, pz, height, ground, open, now, dt)
     end
     local k = smooth(t.time / 0.24)
     t.vx, t.vy, t.vz = lerp(t.ox, t.tx, k), lerp(t.oy, t.ty, k), lerp(t.oz, t.tz, k)
-    if height and height < 0.7 and t.vz <= 0.5 and t.time > 0.2 then
+    if bat.hero and bat.hero.touch(ped, t, px, py, pz, height, ground, dt) then return end
+    if height and height < 0.7 and t.vz <= 0.5 and t.time > 0.2 and not t.hero then
         shake(110, 120)
         local flat = math.max(1.0, math.sqrt(t.vx * t.vx + t.vy * t.vy))
         local f = math.min(flat * 0.4, 4.0) / flat
         stand(ped, px, py, ground, t.vx * f, t.vy * f)
+        if pose.nel then pose.nel.dip(ped, 26.0) end
         go_idle("landed")
+        bat.touch(ped, "dive", px, py, ground, rvx, rvy)
         return
     end
     -- the cape: at once if the button is pressed now, otherwise when the throw has done its work
-    local room = not height or height > 2.5
+    local room = (not height or height > 2.5) and not t.hero
     if room and (now and t.time > 0.12 or open and (t.time > t.over or t.time > 0.3 and t.vz < 5.0)) then
         start_glide(ped, cam, t.vx, t.vy, t.vz, t.loose and "the dive" or "the throw", 44.0)
         return true
@@ -2659,7 +2891,8 @@ local function throw_step(ped, cam, px, py, pz, height, ground, open, now, dt)
         if t.short == nil then t.short = left < 1.25; if t.short then t.land = 0.5 end end                 -- a small drop is no dive: feet first at once
         if t.vz < 2.0 and (left < DIVE_LAND or t.short and left < 1.4 or t.catch and left < 1.6) then t.land = math.min(1.0, t.land + dt / 0.34)
         elseif left > 1.0 then t.land = math.max(0.0, t.land - dt / 0.4) end
-        t.catch = height ~= nil and (t.catch or left < DIVE_LAND * 0.92) and left < 1.6
+        t.hero = bat.hero and bat.hero.coming(ped, t, px, py, pz, height, left, dt)
+        t.catch = not t.hero and height ~= nil and (t.catch or left < DIVE_LAND * 0.92) and left < 1.6
         if t.catch and t.tz < -DIVE_TOUCH then
             local a = (t.tz * t.tz - DIVE_TOUCH * DIVE_TOUCH) / (2.0 * math.max(0.4, height - 2.2))
             t.tz = math.min(-DIVE_TOUCH, t.tz + (math.min(a, 110.0) + G) * dt)
@@ -2670,12 +2903,13 @@ local function throw_step(ped, cam, px, py, pz, height, ground, open, now, dt)
             t.tz = math.max(t.tz, -45.0)
         end
         if t.time > 0.24 then t.vz = t.tz end
-        if height and height < 2.2 and t.vz > -DIVE_TOUCH - 2.0 and t.vz < 0.0 then                   -- the last bit is the game's own landing
+        if height and height < 2.2 and t.vz > -DIVE_TOUCH - 2.0 and t.vz < 0.0 and not t.hero then                   -- the last bit is the game's own landing
             local c2 = math.min(1.0, 8.0 / math.max(flat, 0.1))
             velocity(ped, t.vx * c2, t.vy * c2, t.vz)
             rvx, rvy, rvz = t.vx * c2, t.vy * c2, t.vz                    -- the braking is over: this is how fast he is now
             pose.hurry = 0.32
             go_idle("falls on")
+            bat.fell.dives = 3.0
             return
         end
     end
@@ -2699,11 +2933,16 @@ end
 function vault_step(ped, dt)
     local v = vault
     v.time = v.time + dt
+    if v.e then
+        if not bat.hook.follow(v, dt) then start_throw(v.vx, v.vy, 2.0, v.vx, v.vy, 2.0, "it is gone", 0.12, true); return end
+    end
     local t = clamp(v.time / v.over, 0.0, 1.0)
     if t >= 1.0 then
         shake(110, 110)
-        stand(ped, v.x, v.y, v.z - FEET, v.ex, v.ey)
-        go_idle(v.kind == "floor" and "on the ground" or "on the roof")
+        stand(ped, v.x, v.y, v.z - FEET, v.ex + (v.mvx or 0.0), v.ey + (v.mvy or 0.0))
+        if pose.nel then pose.nel.landing = 0.0 end
+        go_idle(v.e and "on the vehicle" or v.kind == "floor" and "on the ground" or "on the roof")
+        if v.e then bat.fell_over() else bat.touch(ped, "line", v.x, v.y, v.z - FEET, rvx, rvy) end
         return
     end
     -- a curve through both ends with both speeds; the height gets there first, so that his feet clear the edge
@@ -2717,7 +2956,7 @@ function vault_step(ped, dt)
     place(ped, x, y, math.max(z, math.min(v.z0, v.z) - 0.05))
     velocity(ped, 0.0, 0.0, 0.0)
     face(ped, v.heading)
-    pose_step(ped, dt, { pitch = lerp(24.0, 6.0, smooth(t)), bank = 0.0, tuck = 1.0 - 0.75 * smooth((t - 0.5) / 0.5), arm = 1.0 - smooth(t / 0.45), flare = 1.0, hurry = 0.34 })
+    pose_step(ped, dt, { pitch = lerp(24.0, 6.0, smooth(t)), bank = 0.0, tuck = 1.0 - 0.75 * smooth((t - 0.5) / 0.5), arm = 1.0 - smooth(t / 0.45), flare = 1.0, hurry = 0.34, vault = t, heading = v.heading, feet = smooth((t - 0.35) / 0.45) })
 end
 
 -- ===== the cable: a line from his hand to the hook, in pieces, so that it can sag and whip =====
@@ -2732,10 +2971,12 @@ function cable.step(ped, px, py, pz)
     cable.on = false
     local z = zip
     if not z then return end
+    if z.e then bat.hook.at(z) end
     if not hand_bone then hand_bone = game("ENTITY::GET_ENTITY_BONE_INDEX_BY_NAME", "h,u32->i32", ped, vise.joaat("skel_r_hand")) or -1 end
     local ax, ay, az = nil, nil, nil
     if hand_bone >= 0 then ax, ay, az = game("ENTITY::GET_WORLD_POSITION_OF_ENTITY_BONE", "h,i32->v3", ped, hand_bone) end
     if not ax or math.abs(ax - px) + math.abs(ay - py) + math.abs(az - pz) > 5.0 then ax, ay, az = px, py, pz + 0.7 end
+    if pose.nel then pose.nel.rope(cable, z, ax, ay, az); return end
     local dx, dy, dz = z.x - ax, z.y - ay, z.z - az
     local len = math.max(0.1, math.sqrt(dx * dx + dy * dy + dz * dz))
     if not z.shot then return end                                                         -- his arm is still on its way up
@@ -2909,12 +3150,12 @@ end
     -- somebody is hit: down he goes for a few seconds, and it hurts him
     local relax = buffer.create(128)
     local function strike(ped, h, dx, dy, dz)
-        if bat.hits == "off" then return end
+        if bat.hits == "off" or bat.target and bat.target.victim(h) then return end
         if bat.hits ~= "ok" and bat.hits ~= "testing" then bat.hits = "testing"; bat.guard_time = 0.0; vise.storage.set("blade_hit", "testing") end
         buffer.fill(relax, 0, 0)
         buffer.writeu32(relax, 0, 0x4349E22B); buffer.writei32(relax, 4, 2600); buffer.writei32(relax, 8, 4600)
         local down = game("PED::_REQUEST_RAGDOLL_FOR_PED", "h,buf->b", h, relax)
-        if bat.fight and bat.fight.let then bat.fight.let(h) end
+        if bat.fight and bat.fight.let then bat.fight.let(h); bat.fight.also(h) end
         if BLADE.DAMAGE > 0 then game("PED::APPLY_DAMAGE_TO_PED", "h,i32,i32,h,b,u32->", h, math.floor(BLADE.DAMAGE), 0, ped, true, 0x5595784F) end
         velocity(h, dx * 3.2, dy * 3.2, math.max(0.0, dz) * 2.0 + 1.0)
         shake(90, 130)
@@ -2930,10 +3171,18 @@ end
         if why then report(b, why .. ". Cleared away, " .. #flying .. " left") end
     end
 
+    function bat.sparks(what, ...)                                               -- nx, ny, nz: which way that side of it faces, if the game said so. Then the way it came
+        local fx = bat.fight and bat.fight.fx
+        if fx and fx.blade then fx.blade(what, ...) end
+    end
+
     -- the throw itself, when his arm is out
     local function release(ped, o)
         local sx, sy, sz = bat.hand[1], bat.hand[2], bat.hand[3]
-        local tx, ty, tz, h = aim(ped, sx, sy, sz)
+        local tx, ty, tz, h = nil, nil, nil, bat.goal
+        if h and vise.native.handle_valid(h) and not dead(h) then tx, ty, tz = chest_of(h) end
+        if not tx then tx, ty, tz, h = aim(ped, sx, sy, sz) end
+        bat.goal = nil
         if not tx then return end
         local dx, dy, dz = tx - sx, ty - sy, tz - sz
         local l = math.max(0.1, math.sqrt(dx * dx + dy * dy + dz * dz))
@@ -3022,6 +3271,7 @@ end
                 local down = strike(ped, victim, dx, dy, dz)
                 text = string.format("HIT a person, knocked down: %s, health %s to %s", down == true and "yes" or down == false and "no" or "unknown", tostring(before), tostring(game("ENTITY::GET_ENTITY_HEALTH", "h->i32", victim)))
             else shake(60, 70) end
+            bat.sparks(victim and "person" or "car", hx, hy, hz, not victim and wx or nil, wy, wz, dx, dy, dz)
             report(b, string.format("%s, after %.0f m and %.2f s", text, b.way, b.time))
             b.x, b.y, b.z = hx - dx * 0.15, hy - dy * 0.15, hz - dz * 0.15
             b.vx, b.vy, b.vz = -dx * 2.0 + dy * 1.0, -dy * 2.0 - dx * 1.0, 2.2
@@ -3038,6 +3288,7 @@ end
                 b.spin = 1.35                                                    -- a tip first
                 shake(50, 50)
             end
+            if b.state == "fly" then bat.sparks(lies and "ground" or "wall", hx, hy, hz, wx, wy, wz, dx, dy, dz) end
             if b.state == "fly" then report(b, string.format("%s after %.0f m and %.2f s", lies and "landed on the ground" or "STUCK in a wall", b.way, b.time)) end
             b.state, b.time, b.fresh, b.trail = "stuck", 0.0, true, nil
             if b.path then b.path.time = 5.0 end
@@ -3078,7 +3329,7 @@ end
                     if not model and game("STREAMING::IS_MODEL_VALID", "u64->b", vise.mm3_64(n)) == true then model, model_name = vise.mm3_64(n), n end
                 end
                 bat.looked = (bat.looked or 0) + 1
-                if not model and bat.looked == 6 then log("batarang: the game doesn't know the model, so it flies unseen. Is the folder mods\\stream\\batman_gadgets there?") end
+                if not model and bat.looked == 6 then log("batarang: the game doesn't know the model, so it flies unseen. Is the folder bin\\mods\\stream\\batman_gadgets there?") end
             end
         end
         for _, o in ipairs(pool) do check(o, dt) end
@@ -3095,7 +3346,8 @@ end
             if why then log("batarang: pressed, but " .. why); say("Batarang: " .. why) end
         end
         local speed = math.sqrt(rvx * rvx + rvy * rvy)
-        if wants and ready and bat.rest <= 0.0 and (not bat.time or bat.time > 0.40) and game("PED::IS_PED_RAGDOLL", "h->b", ped) ~= true then
+        if bat.draw then wants = bat.draw.before(wants, ready, dt, mode == "idle" and pose.weight <= 0.0) end
+        if wants and ready and bat.rest <= 0.0 and (not bat.time or bat.time > (bat.next or 0.40)) and game("PED::IS_PED_RAGDOLL", "h->b", ped) ~= true then
             local o, oldest = nil, nil
             for _, p in ipairs(pool) do if not p.busy and not p.lost and not (o and alive(o)) then o = (alive(p) or not o) and p or o end end
             if not o or not alive(o) then                                       -- all of them are out: the oldest comes back
@@ -3110,13 +3362,15 @@ end
             if bat.again then for name, l in pairs(bat.turns) do local f = bat.from[name]; f[1], f[2], f[3], f[4] = l[1], l[2], l[3], l[4] end end
             bat.was_a, bat.was_w = bat.again and bat.a or 0.0, bat.again and bat.w or 0.0
             bat.on, bat.cut, bat.spin = on, nil, nil
-            bat.walk = (speed > 0.6 or foot.busy) and 1.0 or 0.0
-            local name = on == "air" and "throw_air" or bat.walk > 0.0 and "throw_move" or "throw_stand"
+            bat.walk = (speed > (bat.draw and bat.draw.pace(0.6) or 0.6) or foot.busy) and 1.0 or 0.0
+            local name = bat.kind .. (on == "air" and "air" or bat.walk > 0.0 and "move" or "stand")
             bat.mv = bat.moves and bat.moves.map[name] or { into = 0.09, back = 0.40, out = 0.20 }
             bat.release = bat.moves and bat.clips[name].marks.release or 0.165
             -- where he throws: how far to his left, and how far up
             bat.yaw, bat.up = 0.0, 0.0
+            bat.goal, bat.at = bat.at, nil
             local cam = on == "foot" and camera() or nil
+            if cam and bat.goal and bat.draw then bat.draw.look(cam, px, py, pz) end
             local h = cam and game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped)
             if h then
                 local left = wrap(cam.heading - h)
@@ -3125,18 +3379,23 @@ end
                 if bat.walk <= 0.0 and math.abs(more) > 0.02 then bat.spin = more end        -- standing he turns round to it
             end
             bat.o, bat.time, bat.rest, bat.thrown, bat.seen = o, 0.0, 0.42, false, nil
+            if bat.draw then bat.draw.begins(on) end
         end
         for _, o in ipairs(pool) do if o.busy or o.asked then make(o, px, py, pz, dt) end end
         if not bat.time then bat.a, bat.w = 0.0, 0.0; return end
         local before, mv = bat.time, bat.mv
-        bat.time = before + dt
+        if bat.draw then bat.draw.toward(ped, px, py, pz, dt); mv = bat.mv end
+        bat.time = bat.draw and bat.draw.time(before, dt) or before + dt
         local t, last = bat.time, mv.back + mv.out
-        bat.into = smooth(t / mv.into)
+        bat.into = smooth((t - bat.t0) / mv.into)
         bat.back = 1.0 - smooth((t - mv.back) / mv.out)
         bat.a = math.max(bat.was_a * (1.0 - bat.into), bat.into) * bat.back
         bat.w = BARE + (1.0 - BARE) * math.max(bat.was_w, smooth(t / 0.07)) * (1.0 - smooth((t - last + 0.14) / 0.14))
-        if bat.cut then bat.a = bat.a * (1.0 - smooth((t - bat.cut) / 0.12)) end
-        if bat.walk > 0.0 and bat.walk < 1.0 or bat.walk <= 0.0 and speed > 0.9 then bat.walk = math.min(1.0, bat.walk + dt / 0.12) end
+        if bat.cut then
+            bat.a = bat.a * (1.0 - smooth((t - bat.cut) / 0.12))
+            if bat.kind == "aim_" then bat.w = bat.w * (1.0 - smooth((t - bat.cut) / 0.12)) end
+        end
+        if bat.walk > 0.0 and bat.walk < 1.0 or bat.walk <= 0.0 and speed > (bat.draw and bat.draw.pace(0.9) or 0.9) then bat.walk = math.min(1.0, bat.walk + dt / 0.12) end
         if bat.spin and before < 0.20 and bat.on == "foot" and mode == "idle" then
             local h = game("ENTITY::GET_ENTITY_HEADING", "h->f32", ped)
             if h then face(ped, wrap(h + bat.spin * (smooth(t / 0.20) - smooth(before / 0.20)))) end
@@ -3157,7 +3416,7 @@ end
             end
             bat.hand[1], bat.hand[2], bat.hand[3] = x, y, z
             if t >= bat.release then bat.let_go(ped)
-            elseif t > 0.05 then
+            elseif t > 0.05 + (bat.grip or 0.0) then
                 put(bat.o, x, y, z, -(y - py), x - px, 0.2, 0.2, 0.2, 0.96, 0.0)
             end
         end
@@ -3169,7 +3428,7 @@ end
     end
     -- the grapple is fired in the middle of a throw: the blade goes now, and the arm is wanted elsewhere
     function bat.quick(ped)
-        if not bat.time then return end
+        if not bat.time or bat.draw and bat.draw.drop() then return end
         if not bat.thrown then bat.let_go(ped) end
         bat.cut = bat.cut or bat.time
     end
@@ -3210,8 +3469,14 @@ end
     end
     function bat.cancel()                                                        -- in a car, in the water, nobody there
         if bat.time and not bat.thrown and bat.o then bat.o.busy = false; hide(bat.o) end
+        if bat.aim then bat.aim.cancel("not now") end
         bat.time, bat.a, bat.w, bat.cut = nil, 0.0, 0.0, nil
     end
+    -- choosing, drawing and aiming: scripts\lib\batman_throw.luau
+    pcall(function()
+        bat.draw = require("batman_throw").new({ bat = bat, between = between, game = game, log = log, moves = bat.moves, face = face, chest = chest_of, hide = hide, target = function() return bat.target end,
+            clear = function(ped, name) pcall(vise.anim.pose.clear, ped, name) end })
+    end)
     function bat.clear()
         bat.paths = {}
         for i = #flying, 1, -1 do finish(flying[i]) end
@@ -3281,14 +3546,72 @@ do
     local fine, why = pcall(function()
         local F = require("batman_fight")
         if not F.set.ON or not (vise.anim and vise.anim.pose and vise.anim.pose.set_many) then return end
-        bat.fight = F.new({ moves = require("batman_fight_moves"), air = require("batman_fight_air"), impact = require("batman_fight_impact"), sound = start_sound, hush = function(id) AUDIO.stop(id) end, gain = function(id, g) return set_gain(id, g) end, clock = clock, game = game, log = log, say = function(s) say(s); message_time = 5.0 end, place = place, velocity = velocity, face = face,
+        bat.fight = F.new({ moves = require("batman_fight_moves"), air = require("batman_fight_air"), impact = require("batman_fight_impact"), show = require("batman_fight_show"), sound = start_sound, hush = function(id) AUDIO.stop(id) end, gain = function(id, g) return set_gain(id, g) end, clock = clock, game = game, log = log, say = function(s, t) say(s); message_time = t or 5.0 end, place = place, velocity = velocity, face = face,
             raycast = raycast, below = below, camera = camera, stick = stick, shake = shake, between = between, bone_at = bone_at, turn = quat_turn,
-            protect = function(ped, dt) set_protected(ped, true, dt); safe_time = math.max(safe_time, 0.25) end })
+            protect = function(ped, dt) set_protected(ped, true, dt); safe_time = math.max(safe_time, 0.25) end,
+            struck = function(h) if bat.target and bat.target.hurt then bat.target.hurt(h) end end })
         bat.fight.shown_w = 0.0
+        local fx = bat.fight.fx
+        local there, list = pcall(function() return require("batman_fight_smoke") end)
+        if not there then log("effects: batman_fight_smoke.luau isn't in scripts\\lib, so dust and smoke are the old pictures") end
+        if fx.more then fx.more(function() return bat.fight.count end, there and list or nil) end
+        local ok, smoke = pcall(function() return require("batman_smoke").new({ game = game, clock = clock, log = log, ray = raycast }, fx.first) end)
+        if ok then bat.smoke = smoke; fx.smoke = smoke else log("smoke: not there, " .. string.sub(tostring(smoke), 1, 140)) end
+        local there_, bomb = pcall(function() return require("batman_smokebomb").new({ game = game, clock = clock, log = log, first = fx.first, bat = bat, raycast = raycast, camera = camera, sound = start_sound, smoke = function() return bat.smoke end }) end)
+        if there_ then bat.bomb = bomb; bat.fight.blind = bomb.blind else log("smoke bomb: not there, " .. string.sub(tostring(bomb), 1, 140)) end
     end)
     if not fine then bat.fight = nil; log("fight: off, " .. string.sub(tostring(why), 1, 160)) end
 end
+pcall(function()
+    bat.hook = require("batman_hook").new({ game = game, log = log, ray = raycast, normal = function() return nx, ny, nz end, entity = function() return buffer.readstring(ent_b, 0, 16) end, camera = camera,
+        feet = FEET, range = RANGE, help = AIM_HELP and ray_state ~= "off", ledge = LEDGE_SEARCH, target = function() return bat.target end })
+    local step, find = bat.hook.step, bat.hook.find
+    bat.hook.step = function(...) local ok, why = pcall(step, ...); if not ok then bat.hook.step = function() end; log("grapple mark: off, " .. string.sub(tostring(why), 1, 160)) end end
+    bat.hook.find = function(...) local ok, a, b = pcall(find, ...); if ok then return a, b end; log("grapple: " .. string.sub(tostring(a), 1, 160)) end
+end)
+-- the landing on one knee and one fist: scripts\lib\batman_hero.luau. A mistake in there switches only that off
+do
+    local fine, why = pcall(function()
+        local m = require("batman_fight_moves")
+        local guard = require("batman_hook").guard
+        local seen, view = pcall(function() return require("batman_hero_view").new({ game = game, log = log, ray = raycast, guard = guard }) end)
+        local h = require("batman_hero").new({ view = seen and view or nil, clip = require("batman_hero_moves"), turn = m.turn, hips = m.hips, game = game, log = log, ray = raycast, normal = function() return nx, ny, nz end, between = between, stick = stick, shake = shake,
+            place = place, face = face, bat = bat, guard = guard, entity = function() return buffer.readstring(ent_b, 0, 16) end, sound = start_sound, who = function() return last_ped end,
+            stand = function(...) stand(...); bat.fell_over(); bat.fell.calm = 0.5 end,
+            mode = function(m, why) if m == "idle" then go_idle(why) elseif m then mode, zip, vault, glide, throw, status = m, nil, nil, nil, nil, nil end return mode end,
+            throw = start_throw, pose = function(ped, dt, out, land) pose_step(ped, dt, { throw = true, angle = -1.2, turn = 0.0, speed = 0.0, load = 0.0, land = land or 1.0, fall = 0.0, hurry = out }) end })
+        for _, k in ipairs({ "put", "waist", "over", "touch", "coming", "watch", "step", "land", "late", "perch" }) do
+            local f = h[k]
+            h[k] = function(...)
+                local ok, a, b, c = pcall(f, ...)
+                if ok then return a, b, c end
+                log("superhero landing: off, " .. string.sub(tostring(a), 1, 160))
+                h.clean(pose_set); bat.hero = nil
+                if mode == "hero" then go_idle("a mistake") end
+            end
+        end
+        bat.hero = h
+    end)
+    if not fine then log("superhero landing: not there, " .. string.sub(tostring(why), 1, 140)) end
+end
 -- a mistake in there must never stop him from flying: then only the fight takes a break, and after three within two minutes it stays off
+-- who is there, who is chosen, and the marks: scripts\lib\batman_target.luau
+pcall(function() bat.target = require("batman_target").new({ game = game, log = log, ray = raycast, clock = clock })
+    bat.target.veil = function(x, y, z) return bat.smoke ~= nil and bat.smoke.hidden(x, y, z) > 0.5 end
+    -- whom the batarangs go to: scripts\lib\batman_aim.luau
+    bat.aim = require("batman_aim").new({ game = game, log = log, target = bat.target, pad = BLADE.PAD, key = BLADE.KEY, quiet = function() return bat.quiet() end })
+end)
+-- the takedown out of the glide: scripts\lib\batman_swoop.luau
+do
+    local fine, why = pcall(function()
+        bat.swoop = require("batman_swoop").new({ body = pose, cable = cable, bat = bat, game = game, log = log, ray = raycast, normal = function() return nx, ny, nz end, place = place, face = pose.face, turn_to = face, stick = stick, shake = shake,
+            between = between, moves = require("batman_fight_moves"), set = pose_set, pose = pose_step, foot = foot_step, quiet = function() return bat.quiet() end,
+            stand = function(...) stand(...); bat.fell_over(); bat.fell.calm = 0.5 end, fall = function(x, y, z) start_throw(x, y, z, x, y, z, "takedown", 0.12, true) end,
+            mode = function(m, why) if m == "idle" then go_idle(why) elseif m then mode, zip, vault, glide, throw, status = m, nil, nil, nil, nil, nil end return mode end,
+            give = function(ped, dt) pose.hurry = 0.001; pose_step(ped, dt, nil) end, clear = function(ped, name) pcall(vise.anim.pose.clear, ped, name) end })
+    end)
+    if not fine then log("glide takedown: not there, " .. string.sub(tostring(why), 1, 140)) end
+end
 function bat.fight_step(ped, px, py, pz, dt, free, calm)
     if not bat.fight then return false end
     if bat.fight.rest_till then
@@ -3310,7 +3633,62 @@ function bat.fight_step(ped, px, py, pz, dt, free, calm)
     return busy
 end
 
+-- ===== dust where he comes down =====
+-- How fast he came down in the last two seconds, in pieces of 0.2 s. At the very end he is slow, the cape has caught him by then, so that says nothing.
+-- was, before: the last two frames. dives: he has let himself fall out of a dive, and the game does the last two metres. calm: he has only just come down
+bat.fell = { 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, at = 1, time = 0.0, was = 0.0, before = 0.0, dives = nil, calm = 0.0 }
+function bat.fastest(seconds)
+    local t, best = bat.fell, 0.0
+    for i = 0, math.min(9, math.ceil(seconds / 0.2)) do best = math.max(best, t[(t.at - 1 - i) % 10 + 1]) end
+    return best
+end
+function bat.fell_over()                 -- nothing of it counts any more
+    local t = bat.fell
+    for i = 1, 10 do t[i] = 0.0 end
+    t.was, t.before, t.dives = 0.0, 0.0, nil
+end
+-- All landings come here. how: "glide", "line" (off the grapple), "dive", "fall" (the game's own). x, y: where. ground: how high it is there.
+-- vx, vy: how he goes on. Each landing makes its dust once
+function bat.touch(ped, how, x, y, ground, vx, vy)
+    local fx, t = bat.fight and bat.fight.fx, bat.fell
+    if not fx or not fx.land then return end
+    local v = bat.fastest(how == "dive" and 2.0 or 0.4)
+    bat.fell_over()
+    if t.calm > 0.0 or how == "fall" and v < 6.5 then return end                 -- a jump, a kerb, a low wall: nothing
+    t.calm, t.x, t.y, t.z = 0.5, x, y, ground + FEET
+    if fx.wet(ped) then log(string.format("dust: none, he came down in the water (%s, %.0f m/s)", how, v)); return end
+    local much = fx.land(how, x, y, ground, v, vx, vy)
+    if much and much > 0.0 then log(string.format("dust: %s, came down at %.0f m/s: %.0f %%", how, v, much * 100.0)) end
+end
+-- Every frame. v: how fast he comes down now. One frame alone can be wrong, so the slower one of two counts
+function bat.falling(ped, px, py, pz, v, dt)
+    local t = bat.fell
+    if not bat.fight or not bat.fight.fx.land then return end
+    t.time, t.calm = t.time + dt, math.max(0.0, t.calm - dt)
+    if t.time >= 0.2 then t.time = 0.0; t.at = t.at % 10 + 1; t[t.at] = 0.0 end
+    local both, top = math.min(v, t.was), math.max(t.was, t.before)
+    if both > t[t.at] and both < 70.0 then t[t.at] = both end
+    t.before, t.was = t.was, v
+    if mode ~= "idle" then t.dives = nil; return end
+    if t.dives then t.dives = t.dives - dt; if t.dives <= 0.0 then t.dives = nil end end
+    if top < 4.0 or v > 0.35 * top then return end
+    -- he was falling and isn't any more. On the ground, or on something else (a car)?
+    if not t.dives and bat.fastest(0.4) < 6.5 then return end
+    local high, ground = below(ped, px, py, pz)
+    if high and high < 0.6 then bat.touch(ped, t.dives and "dive" or "fall", px, py, ground, rvx, rvy) else bat.fell_over() end
+end
+-- the last thing in a frame: what flies about is worked out and put on the screen
+function bat.effects(dt)
+    local fx = bat.fight and bat.fight.fx
+    local t = bat.fell
+    if not fx or not fx.late then return end
+    if lx then fx.late(dt, lx, ly, lz)
+    elseif t.calm > 0.4 then fx.late(dt, t.x, t.y, t.z)                          -- the very frame he has come down in
+    else fx.late(dt) end
+end
+
 local function stop_all(ped, why, keep)
+    if bat.bomb then pcall(bat.bomb.clear, ped, why) end
     if bat.fight then
         if foot.fights then foot.fights = nil; for name in pairs(bat.fight.rows) do foot.rows[name] = nil end end
         pcall(bat.fight.clear, ped)
@@ -3319,31 +3697,65 @@ local function stop_all(ped, why, keep)
     if not keep then bat.clear() end                          -- keep: the batarangs that are out stay out, and the ready ones ready
     glide_latch = false
     cable.on = false
+    if bat.hero then bat.hero.drop(); bat.hero.clean(pose_set) end
+    if bat.swoop then bat.swoop.drop(ped) end
     go_idle(why)
     safe_time = 0.0
     if ped then set_protected(ped, false) end
     protected = false
 end
 
+-- ===== the menu: scripts\lib\batman_switches.luau =====
+do
+    local fine, why = pcall(function()
+        pose.menu = require("batman_switches").new({ game = game, log = log, on = pose.sw, cloth = pose.cloth and pose.cloth.lib, raycast = raycast, idle = function() return mode == "idle" and pose.weight <= 0.0 end,
+            lift = function(ped, x, y, z)                                      -- up there, and he falls. Nothing hurts him until he has stood for a second
+                set_protected(ped, true, 1.0)
+                safe_time = 1.0
+                place(ped, x, y, z)
+                velocity(ped, 0.0, 0.0, -1.5)
+                rvx, rvy, rvz, lx = 0.0, 0.0, -1.5, nil
+            end })
+    end)
+    if not fine then pose.menu = nil; log("menu: not there, " .. string.sub(tostring(why), 1, 140)) end
+end
+
+-- the menu is open (it says so every second): then the D-pad is not for the grapple and the batarang
+-- The same with the phone in his hand, in a cutscene and when he is dead: asked four times a second
+function bat.quiet()
+    local now = vise.time.clock()
+    if now >= (bat.asks or 0.0) then
+        bat.asks = now + 0.25
+        local phone = vise.gameui and vise.gameui.phone and vise.gameui.phone.is_open
+        local fine, open = false, false
+        if phone then fine, open = pcall(phone) end
+        bat.away = fine and open == true or game("ANIMSCENE::_IS_CUTSCENE_PLAYING", "->b") == true
+            or last_ped ~= nil and vise.native.handle_valid(last_ped) and game("PED::IS_PED_DEAD_OR_DYING", "h,b->b", last_ped, true) == true
+    end
+    return bat.away or bat.menu ~= nil and now - bat.menu < 2.5
+end
+if vise.events and vise.events.on then
+    pcall(vise.events.on, "batman:menu", function(p) bat.menu = type(p) == "table" and p.open == true and vise.time.clock() or nil end)
+end
 -- ===== every frame =====
 local was = { tap = false, x = false, age = 9.0, fallen = 0.0 }     -- buttons a frame ago; seconds since the last D-pad left press; how long he has been falling fast
-local function frame(dt)
-    message_time = math.max(0.0, message_time - dt)
+local function frame(dt, real)
+    message_time = math.max(0.0, message_time - real)
     if not vise.native.available() then return end
 
     local grapple = vise.input.just_pressed("G")
     -- two quick presses of D-pad left; holding it or a single press does nothing
-    local tap = vise.input.pad_is_down("DPAD_LEFT")
-    was.age = was.age + dt
+    local tap = vise.input.pad_is_down("DPAD_LEFT") and not bat.quiet()
+    was.age = was.age + real
     if tap and not was.tap then
         if mode == "zip" and zip and zip.time > 0.35 then grapple = true; was.age = 9.0       -- on the line one press lets go
         elseif was.age < DOUBLE_TAP then grapple = true; was.age = 9.0 else was.age = 0.0 end
     end
     was.tap = tap
     -- the same on the other side: a batarang
-    local blade = vise.input.just_pressed(BLADE.KEY)
-    tap = vise.input.pad_is_down(BLADE.PAD)
-    bat.age = bat.age + dt
+    local blade = not bat.aim and vise.input.just_pressed(BLADE.KEY)
+    tap = vise.input.pad_is_down(BLADE.PAD) and not vise.input.pad_is_down("VIEW") and not bat.quiet()
+    bat.age = bat.age + real
     if blade then bat.by = BLADE.KEY end
     if tap and not bat.was then if bat.age < DOUBLE_TAP + 0.10 then blade = true; bat.age = 9.0; bat.by = "D-pad right" else bat.age = 0.0 end end
     bat.was = tap
@@ -3352,17 +3764,19 @@ local function frame(dt)
         log("batarang: test display " .. (bat.test and "on" or "off"))
         say(bat.test and "Batarang test ON: press " .. BLADE.KEY .. " or D-pad right twice" or "Batarang test off"); message_time = 4.0
     end
-    local down = vise.input.is_down("SPACE") or vise.input.pad_is_down("X")
+    if not pose.sw.grapple and mode ~= "zip" then grapple = false end
+    if not pose.sw.batarang then blade = false end
+    local down = pose.sw.glide and (vise.input.is_down("SPACE") or vise.input.pad_is_down("X"))
     local pressed = down and not was.x
     was.x = down
-    held = down and 0.15 or math.max(0.0, held - dt)
+    held = down and 0.15 or math.max(0.0, held - real)
     if vise.input.just_pressed("F9") then
         enabled = not enabled
         say(enabled and "Grapple + glide ON" or "Grapple + glide OFF")
         if not enabled then stop_all(last_ped, "switched off") end
     end
-    local key = vise.input.just_pressed(GLIDE_KEY)
-    if not enabled then return end
+    local key = vise.input.just_pressed(GLIDE_KEY) and pose.sw.glide
+    if not enabled then if pose.cloth then pose.cloth.alone(dt) end return end
 
     local ped = game("PLAYER::PLAYER_PED_ID", "->h")
     if not ped or not vise.native.handle_valid(ped) then stop_all(nil, "no player"); last_ped = nil; lx = nil; hand_bone, foot.bones = nil, nil; return end
@@ -3371,7 +3785,32 @@ local function frame(dt)
     -- not "is he on foot": the game answers no to that as soon as he flails in a long fall
     local car = game("PED::GET_VEHICLE_PED_IS_USING", "h,b->h", ped, false)
     local swims = game("PED::IS_PED_SWIMMING", "h->b", ped) == true
-    if (car and vise.native.handle_valid(car)) or swims then
+    car = car and vise.native.handle_valid(car)
+    if swims and not car and mode == "idle" and bat.hook and pose.sw.grapple then      -- out of the water, up to something
+        local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
+        if x and grapple then
+            grapple = false
+            rvx, rvy, rvz = 0.0, 0.0, 0.0
+            fire(ped, x, y, z)
+            if zip then zip.water = true end
+        elseif x then bat.hook.step(ped, x, y, z, dt, bat.quiet(), true) end
+    end
+    if car or swims and not (mode == "zip" and zip.water or mode == "vault") then
+        if bat.bomb then bat.bomb.clear(ped, "car or water") end
+        if pose.menu then                                                       -- the opponents from the menu, and the police that leaves him alone because of them
+            local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
+            if x then pose.menu.step(ped, x, y, z, dt) end
+        end
+        if grapple then was.late = clock() + 0.8 end
+        if pose.cloth and pose.cloth.wears(ped, dt) then
+            if bat.fight and bat.fight.slow then bat.fight.slow.off("car or water") end
+            if bat.fight and (next(bat.fight.shook) or bat.fight.testing) then pcall(bat.fight.clear, ped) end
+            if mode ~= "idle" or protected or pose.weight > 0.0 then stop_all(ped, "car or water", true) end
+            pose.cloth.seated(ped, swims, dt)
+            lx = nil
+            return
+        end
+        if bat.fight and bat.fight.slow then bat.fight.slow.off("car or water") end
         if bat.fight and (next(bat.fight.shook) or bat.fight.testing) then pcall(bat.fight.clear, ped) end
         if mode == "idle" and not protected and pose.weight <= 0.0 and foot.gain > 0.0 and foot.ok then
             local x, y, z = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
@@ -3387,6 +3826,16 @@ local function frame(dt)
         return
     end
     foot.leave = nil
+    if pose.held_at then
+        if clock() - pose.held_at < 0.10 then
+            if grapple then was.late = clock() + 0.8 end
+            grapple, blade, down, pressed, key, held = false, false, false, false, false, 0.0
+        else pose.held_at = nil end
+    end
+    if was.late and not pose.held_at then
+        if clock() < was.late then grapple = true end                           -- not one from long ago, while he sat in the car
+        was.late = nil
+    end
     local px, py, pz = game("ENTITY::GET_ENTITY_COORDS", "h,b->v3", ped, true)
     if not px then stop_all(ped, "no position"); return end
     if lx then
@@ -3394,8 +3843,24 @@ local function frame(dt)
         rvx, rvy, rvz = rvx + ((px - lx) / dt - rvx) * k, rvy + ((py - ly) / dt - rvy) * k, rvz + ((pz - lz) / dt - rvz) * k
         if math.abs(rvx) + math.abs(rvy) + math.abs(rvz) > 200 then rvx, rvy, rvz = 0.0, 0.0, 0.0 end   -- teleported
     end
+    if lx then bat.falling(ped, px, py, pz, (lz - pz) / dt, dt) else bat.fell_over() end
+    if pose.nel then
+        if lx then pose.nel.moved(px - lx, py - ly, pz - lz, dt) else pose.nel.moved() end
+        pose.nel.step(px, py, pz, real)
+    end
+    if pose.cloth then pose.cloth.frame(ped, px, py, pz, rvx, rvy, rvz, dt) end
     lx, ly, lz = px, py, pz
 
+    if pose.menu then pose.menu.step(ped, px, py, pz, dt) end
+    if bat.target then bat.target.step(ped, px, py, pz, dt) end
+    if bat.hook then
+        local fight = bat.fight
+        bat.hook.step(ped, px, py, pz, dt, not pose.sw.grapple or bat.quiet() or pose.held_at ~= nil or mode ~= "idle" and mode ~= "glide" and mode ~= "throw" or fight and (fight.on or (fight.last or 0.0) > 0.0), mode ~= "idle" or rvz < -3.0)
+    end
+    if bat.hero then
+        bat.hero.watch(ped, px, py, pz, rvz, dt, throw)
+    end
+    if bat.aim then blade = bat.aim.frame(bat, ped, px, py, pz, real, mode, pose.sw.batarang, blade) end
     -- the glide key: in the air it starts and stops a glide, on the ground it shows the pose
     if key then
         if glide_latch or pose_show or (mode == "glide" and not down) then
@@ -3415,9 +3880,14 @@ local function frame(dt)
     if grapple then pose_show = false end
     if glide_latch then held = 0.15 end
 
+    if bat.bomb then
+        local fine, why = pcall(bat.bomb.step, ped, px, py, pz, rvx, rvy, dt, real, mode == "idle" and pose.weight <= 0.0 and not pose_show and not foot.busy and math.abs(rvz) < 4.5, bat.quiet())
+        if not fine then pcall(bat.bomb.clear, ped, "a mistake: " .. string.sub(tostring(why), 1, 160)); bat.bomb = nil end
+    end
     -- X near somebody. What he presses in the middle of a strike comes right after it
     if bat.fight then
-        local busy = bat.fight_step(ped, px, py, pz, dt, mode == "idle" and pose.weight <= 0.0 and not bat.time and not pose_show
+        if bat.fight.slow and bat.fight.slow.on and (grapple or blade or mode ~= "idle" and mode ~= "swoop") then bat.fight.slow.off(blade and "batarang" or "grapple or glide") end
+        local busy = bat.fight_step(ped, px, py, pz, dt, mode == "idle" and (pose.sw.fight or bat.fight.on) and pose.weight <= 0.0 and not bat.time and not pose_show
             and not foot.busy and game("PED::IS_PED_RAGDOLL", "h->b", ped) ~= true, math.abs(rvz) < 4.5)
         local later = bat.fight
         if busy then
@@ -3432,8 +3902,12 @@ local function frame(dt)
         if later.on and (grapple or blade) then later.stop(grapple and "grapple" or "batarang") end
     end
 
+    if mode == "hero" and not bat.hero.free() then              -- not in the first moment on the ground: right after it
+        if grapple then was.late = clock() + 0.8 end
+        was.blade, grapple, blade = was.blade or blade, false, false
+    elseif was.blade then was.blade, blade = nil, true end
     if grapple and mode ~= "vault" then
-        if mode == "zip" then let_go(ped, "let go") else fire(ped, px, py, pz) end
+        if mode == "zip" then let_go(ped, "let go") elseif not (bat.claw and bat.claw.fire(ped, px, py, pz)) then fire(ped, px, py, pz) end
     end
 
     bat.stepped = true
@@ -3453,10 +3927,12 @@ local function frame(dt)
         end
     end
 
+    if mode == "hero" then set_protected(ped, true, dt); safe_time = 1.0; bat.hero.step(ped, px, py, pz, dt); return end
+    if mode == "swoop" and bat.swoop then set_protected(ped, true, dt); safe_time = 1.0; bat.swoop.step(ped, px, py, pz, dt); return end
     if mode == "zip" or mode == "vault" then
         set_protected(ped, true, dt)
         safe_time = 1.0
-        if mode == "vault" then cable.on = false; vault_step(ped, dt); return end
+        if mode == "vault" then vault_step(ped, dt); return end
         if zip.swing and (pressed or key and glide_latch) then      -- thrown off a swing: his own speed and some more
             local z = zip
             local flat = math.max(1.0, math.sqrt(z.vx * z.vx + z.vy * z.vy))
@@ -3473,13 +3949,11 @@ local function frame(dt)
         end
     end
     if mode == "throw" then
-        cable.on = false
         set_protected(ped, true, dt)
         safe_time = 1.0
         local height, ground = below(ped, px, py, pz)
         if not throw_step(ped, camera(), px, py, pz, height, ground, held > 0.0, pressed or key and glide_latch, dt) then return end
     end
-    cable.on = false
 
     if mode ~= "glide" and not down and not glide_latch and not protected then return end      -- nothing to do: no raycasts
     local height, ground = below(ped, px, py, pz)
@@ -3488,7 +3962,11 @@ local function frame(dt)
     if mode ~= "glide" and (down or glide_latch) and (not height or height > 2.0) and (rvz < -1.0 or glide_latch) then
         -- with X or space only once he is falling and has room, so a normal jump stays a normal jump
         local cam = camera()
-        if cam then start_glide(ped, cam, rvx, rvy, rvz, "fall") end
+        if cam then
+            local vx, vy, vz = rvx, rvy, rvz
+            if pose.nel then vx, vy, vz = pose.nel.speed(ped, rvx, rvy, rvz) end
+            start_glide(ped, cam, vx, vy, vz, "fall")
+        end
     end
     if mode == "glide" then
         set_protected(ped, true, dt)
@@ -3498,11 +3976,13 @@ local function frame(dt)
             start_throw(out[1], out[2], out[3], out[1], out[2], out[3], "button released", 0.12, true)
             throw_step(ped, nil, px, py, pz, height, ground, false, false, dt)
         else
+            if bat.swoop and bat.swoop.watch(ped, glide, px, py, pz, height, ground, dt) then return end
             glide_step(ped, camera(), px, py, pz, height, ground, dt)
             local b = mode == "glide" and glide and glide.bump
             if b then                                                  -- off the wall, and down
-                start_throw(b[1], b[2], b[3], b[1], b[2], b[3], "wall", 0.4, true)
-                throw.wall = true
+                local hero = glide.hero
+                start_throw(b[1], b[2], b[3], b[1], b[2], b[3], hero and "superhero landing" or "wall", hero and 9.0 or 0.4, true)
+                if hero then throw.wings, throw.short, throw.land = true, true, 0.5 else throw.wall = true end
                 throw_step(ped, nil, px, py, pz, height, ground, false, false, dt)
             end
         end
@@ -3512,29 +3992,40 @@ local function frame(dt)
     -- after a grapple or a glide he stays safe until he has stood still on something for a second
     if protected then
         set_protected(ped, true, dt)
-        if height and rvz < -10.5 and height < math.max(0.8, -rvz * dt * 1.8) then stand(ped, px, py, ground); log("caught a hard landing") end
+        if height and rvz < -10.5 and height < math.max(0.8, -rvz * dt * 1.8) then stand(ped, px, py, ground); log("caught a hard landing"); bat.touch(ped, bat.fell.dives and "dive" or "fall", px, py, ground, 0.0, 0.0) end
+        -- the last bit of a dive: in the next picture he stands
+        if bat.fell.dives and height and height - bat.fell.was * dt < 0.08 and mode == "idle" then bat.touch(ped, "dive", px, py, ground, rvx, rvy) end
         if height and height < 0.6 and math.abs(rvz) < 1.0 then safe_time = safe_time - dt else safe_time = 1.0 end
         if safe_time <= 0 then set_protected(ped, false) end
     end
 end
+if bat.fight and bat.fight.slow then vise.on_tick(function(raw_dt) bat.fight.slow.step(raw_dt) end) end
 vise.on_tick(function(raw_dt)
-    local dt = clamp(raw_dt > 0 and raw_dt or 1 / 60, 0.001, 0.1)
+    local real = clamp(raw_dt > 0 and raw_dt or 1 / 60, 0.001, 0.1)
+    local dt = bat.fight and bat.fight.slow and real * bat.fight.slow.k or real      -- as fast as the game goes
     local start = meter.now()
     meter.top = 0.0
     if sound.ok and sound.ready < 2 then sound_open() end
-    bat.stepped = false
-    frame(dt)
-    if not bat.stepped then bat.cancel() end
+    bat.stepped, cable.on = false, false      -- the line is there only in a frame in which somebody has put it there
+    frame(dt, real)
+    if bat.fight and bat.fight.slow then bat.fight.slow.guard() end
+    if pose.nel and vise.native.available() then                      -- he is where he will be seen now: the gun goes with his hand
+        local fine, why = pcall(pose.nel.late, last_ped, mode == "zip" and zip or bat.claw and bat.claw.z or nil, cable, dt, mode == "idle", rvx, rvy, rvz)
+        if not fine then pose.nel.late = function() end; pcall(pose.nel.away); log("grapnel: the gun is put away for good, " .. string.sub(tostring(why), 1, 160)) end
+    end
+    if not bat.stepped then bat.cancel(); bat.fell_over() end
     if (bat.flying[1] or bat.paths[1]) and last_ped and vise.native.available() then
         if lx then bat.px, bat.py, bat.pz = lx, ly, lz end
         bat.try(bat.fly, last_ped, bat.px or 0.0, bat.py or 0.0, bat.pz or 0.0, dt)
         bat.try(bat.look, dt)
     else bat.shown = 0 end
+    if bat.hero and last_ped and vise.native.available() then bat.hero.late(last_ped, dt) end
+    if vise.native.available() then bat.effects(dt); if bat.target then bat.target.late(dt) end end
     -- after it, so it knows about a landing in the same frame
     local t = mode == "throw" and throw or nil
     local dives = t and t.loose and not t.short and not t.open_ and not t.catch and (t.free or t.vz < -4.0)
-    sound_step(mode == "glide" and "glide" or dives and "dive" or nil, mode == "zip",
-        glide and glide.v or t and math.sqrt(t.vx * t.vx + t.vy * t.vy + t.vz * t.vz) or 0.0, dt)
+    sound_step((mode == "glide" or mode == "swoop") and "glide" or dives and "dive" or nil, mode == "zip",
+        glide and glide.v or t and math.sqrt(t.vx * t.vx + t.vy * t.vy + t.vz * t.vz) or mode == "swoop" and bat.swoop and bat.swoop.v or 0.0, real)
     if dives or rush.level > 0.0 then
         rush.step(dives, t and t.vx or 0.0, t and t.vy or 0.0, t and t.vz or 0.0, t and math.sqrt(t.vx * t.vx + t.vy * t.vy + t.vz * t.vz) or 0.0, dt)
         rush.seen = clock()
@@ -3551,7 +4042,7 @@ vise.ui.on_hud(function()
     if (sound.hook or sound.wind[1]) and clock() - sound.seen > 0.35 then hush() end
     local w, h = vise.ui.viewport_size()
     if w <= 0 or h <= 0 then return end
-    if cable.on then
+    if cable.on and clock() - sound.seen < 0.35 then
         local thick = math.max(2.0, h / 520)
         local last = nil
         for i = 1, cable.pieces + 1 do
@@ -3568,7 +4059,11 @@ vise.ui.on_hud(function()
             if tip and p then vise.ui.draw_line(tip[1] * w, tip[2] * h, p[1] * w, p[2] * h, 0.05, 0.05, 0.06, 1.0, thick * 1.5) end
         end
     end
-    if bat.fight then bat.fight.fx.draw(w, h) end
+    if bat.fight then
+        bat.fight.fx.draw(w, h)
+        if bat.fight.show then bat.fight.show.draw(w, h) end
+    end
+    if bat.target then bat.target.draw(w, h) end
     if rush.level > 0.02 and DIVE.STREAKS > 0.0 and clock() - (rush.seen or 0.0) < 0.35 then rush.draw(w, h) end
     for i = 1, bat.shown do                                                    -- the way a batarang took, for a blink
         local s = bat.lines[i]
@@ -3603,13 +4098,17 @@ vise.ui.on_hud(function()
 end)
 
 vise.on_unload(function(reason)
+    if bat.fight and bat.fight.slow then pcall(bat.fight.slow.off, "script reload") end
     if sound.ok then pcall(hush) end
     if bat.guard == "testing" then vise.storage.set("blade", "") end            -- closed on purpose, not by a crash
     if bat.hits == "testing" then vise.storage.set("blade_hit", "") end
     if bat.fight then pcall(bat.fight.unload) end
+    if bat.target then pcall(bat.target.unload) end
     if reason ~= "shutdown" then pcall(bat.clear) end
+    if pose.menu and reason ~= "shutdown" then pcall(pose.menu.close) end
+    if pose.nel then pcall(pose.nel.stopped); if reason ~= "shutdown" then pcall(pose.nel.clear) end end
     if reason ~= "shutdown" and last_ped then stop_all(last_ped, "script reload") end
 end)
 
 log("fight: " .. (bat.fight and "read. " .. "X, or R on the keyboard, near somebody" or "NOT THERE"))
-log("Vice Knight 1.3.0 loaded: B / D-pad right twice = batarang (End = test display), G / D-pad left twice = grapple (X held = boost), X in the air = glide, let go = dive, Page Up, F9 off/on; cape " .. (CAPE_OPENS and "opens" or "stays closed") .. ", sounds " .. (sound.ok and "on" or "off: this VISE has none") .. ", raycasts " .. tostring(ray_state or "not tried yet") .. ", moves " .. (bat.moves and (pose.fire and "read" or "read, but without the grapple") or "NOT FOUND (scripts\\lib\\batman_moves.luau)"))
+log("test 23 loaded: B / D-pad right twice = batarang (End = test display), G / D-pad left twice = grapple (X held = boost), X in the air = glide, let go = dive, Page Up, F9 off/on; cape " .. (CAPE_OPENS and "opens" or "stays closed") .. ", sounds " .. (sound.ok and "on" or "off: this VISE has none") .. ", raycasts " .. tostring(ray_state or "not tried yet") .. ", moves " .. (bat.moves and (pose.fire and "read" or "read, but without the grapple") or "NOT FOUND (scripts\\lib\\batman_moves.luau)"))
